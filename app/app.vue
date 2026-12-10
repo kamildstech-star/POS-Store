@@ -15,6 +15,13 @@ const cart = computed(() => cartLines(products.value, quantities.value))
 const count = computed(() => cart.value.reduce((sum, p) => sum + p.quantity, 0))
 const subtotal = computed(() => cart.value.reduce((sum, p) => sum + p.quantity * p.price_minor, 0))
 const announcement = ref('')
+const brokenImages = ref<Record<string, boolean>>({})
+function imageAvailable(product: Product) {
+  return product.image_url && !brokenImages.value[product.image_url]
+}
+function hideBrokenImage(product: Product) {
+  if (product.image_url) brokenImages.value[product.image_url] = true
+}
 const dialog = ref<HTMLDialogElement>()
 const view = ref<'cart' | 'product' | 'account'>('cart')
 const selected = ref<Product>()
@@ -72,7 +79,7 @@ function showSearch() {
       <div v-else class="grid">
         <article v-for="p in visible" :key="p.id" class="card">
           <button class="photo" type="button" :aria-label="'View ' + p.name" @click="open('product', p)">
-            <img v-if="p.image_url" :src="p.image_url" alt="" width="310" height="238" loading="lazy">
+            <img v-if="imageAvailable(p)" :src="p.image_url || undefined" @error="hideBrokenImage(p)" alt="" width="310" height="238" loading="lazy">
             <span v-else class="placeholder" aria-hidden="true">MS</span>
             <span v-if="!p.available" class="stock">Out of stock</span>
           </button>
@@ -96,7 +103,7 @@ function showSearch() {
     </template>
     <p v-else-if="view === 'account'" class="notice">Customer sign-in and order history aren't available in this preview.</p>
     <template v-else-if="selected">
-      <img v-if="selected.image_url" class="detail-image" :src="selected.image_url" :alt="selected.name">
+      <img v-if="imageAvailable(selected)" class="detail-image" :src="selected.image_url || undefined" @error="hideBrokenImage(selected)" :alt="selected.name">
       <p>{{ selected.description || selected.category }} <span v-if="selected.unit">· {{ selected.unit }}</span></p>
       <div class="buy"><strong>Rs. {{ formatPrice(selected.price_minor) }}</strong><button class="primary" type="button" :disabled="!selected.available || (quantities[selected.id] || 0) >= 99" @click="change(selected, 1)">{{ selected.available ? 'Add to cart' : 'Out of stock' }}</button></div>
     </template>

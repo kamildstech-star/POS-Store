@@ -46,8 +46,8 @@ export function publicCatalog(rows) {
       category: typeof p.category === 'string' ? p.category : 'Other',
       unit: typeof p.unit === 'string' ? p.unit : '',
       description: typeof p.description === 'string' ? p.description : '',
-      // Same-origin only. Upstream photos will use a dedicated public media route.
-      image_url: typeof p.image_url === 'string' && /^\/api\/store\/images\/[a-zA-Z0-9.-]+$/.test(p.image_url) ? p.image_url : null,
+      // Same-origin only, through the dedicated public thumbnail proxy.
+      image_url: typeof p.image_url === 'string' && /^\/api\/store\/images\/[1-9][0-9]{0,14}-[a-f0-9]{32}\.jpg$/.test(p.image_url) ? p.image_url : null,
     }
   })
 }

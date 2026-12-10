@@ -5,10 +5,8 @@ export default defineEventHandler(async (event) => {
   setResponseHeader(event, 'Cache-Control', 'no-store')
   if (String(config.storefrontDemo) === 'true') return { demo: true, products: demoCatalog }
   try {
-    const base = new URL(config.posApiBase)
-    if (!['http:', 'https:'].includes(base.protocol) || base.username || base.password) throw new Error('Invalid API origin')
     const upstream = await $fetch<{ products: unknown }>('/api/store/catalog', {
-      baseURL: base.origin, timeout: 5000, retry: 0, redirect: 'error',
+      baseURL: posOrigin(config.posApiBase), timeout: 5000, retry: 0, redirect: 'error',
       headers: { Accept: 'application/json' },
     })
     return { demo: false, products: publicCatalog(upstream.products) }
