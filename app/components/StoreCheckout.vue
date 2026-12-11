@@ -29,6 +29,13 @@ const loaded = ref(false)
 const message = ref('')
 let storageKey = ''
 const money = (n: number) => 'Rs. ' + formatPrice(n)
+const orderStatus: Record<string, string> = {
+  pending: 'Awaiting confirmation', confirmed: 'Confirmed', packed: 'Packed', dispatched: 'Dispatched',
+  delivered: 'Delivered', cancelled: 'Cancelled', expired: 'Expired',
+}
+const statusLabel = (status: string) => orderStatus[status] ?? 'Status unavailable'
+const orderIsClosed = (status: string) => status === 'expired' || status === 'cancelled'
+
 const pkDate = (value: string) => new Intl.DateTimeFormat('en-PK', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Karachi' }).format(new Date(value))
 const nameFor = (id: number) => props.items.find(i => i.product_id === id)?.name ?? 'Product #' + id
 
@@ -154,12 +161,12 @@ watch(() => props.items, () => { if (!attempt.value) quote.value = undefined })
         <button type="button" class="primary" :disabled="busy" @click="place">Check or retry original order</button>
       </div>
       <template v-if="order">
-        <h3>{{ order.status === 'expired' ? 'Order expired' : 'Order received' }}</h3>
+        <h3>{{ 'Order · ' + statusLabel(order.status) }}</h3>
         <p class="checkout-ref">Reference: <strong>{{ order.reference }}</strong></p>
-        <p>Status: {{ order.status }} · {{ pkDate(order.created_at) }} PKT</p>
+        <p>Status: {{ statusLabel(order.status) }} · {{ pkDate(order.created_at) }} PKT</p>
         <ul class="cart-list"><li v-for="line in order.lines" :key="line.product_id">{{ line.quantity }} × {{ line.name }} <strong>{{ money(line.line_total_minor) }}</strong></li></ul>
         <p v-if="order.status === 'pending'">Awaiting confirmation. Unconfirmed reservations expire at {{ pkDate(order.expires_at) }} PKT.</p>
-        <p class="total"><span>{{ order.status === 'expired' ? 'Original order total' : 'Cash on delivery' }}</span><strong>{{ money(order.total_minor) }}</strong></p>
+        <p class="total"><span>{{ orderIsClosed(order.status) ? 'Original order total' : 'Cash on delivery total' }}</span><strong>{{ money(order.total_minor) }}</strong></p>
         <p>Delivery fee {{ money(order.delivery_fee_minor) }} · {{ order.address.city }}</p>
       </template>
       <template v-else-if="tab === 'orders'">
@@ -167,7 +174,7 @@ watch(() => props.items, () => { if (!attempt.value) quote.value = undefined })
         <p v-if="!orders.length && !busy">No orders on this page.</p>
         <ul class="cart-list"><li v-for="row in orders" :key="row.reference">
           <button class="quiet checkout-ref" type="button" @click="order = row">{{ row.reference }}</button>
-          <span>{{ row.status }} · {{ money(row.total_minor) }}</span>
+          <span>{{ statusLabel(row.status) }} · {{ money(row.total_minor) }}</span>
         </li></ul>
         <div class="checkout-nav">
           <button v-if="page > 1" type="button" class="quiet" :disabled="busy" @click="history(page - 1)">Previous</button>

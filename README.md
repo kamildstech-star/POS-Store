@@ -1,6 +1,6 @@
 # Market Select · Super Store Online
 
-Responsive Nuxt 4 storefront for the existing Super Store POS. The storefront supports **a demo catalog or the published Laravel POS catalog**. Customer accounts, real checkout, shared stock reservations, and the POS Online Orders queue are not active, and no order is placed or stock deducted by the preview.
+Responsive Nuxt 4 storefront for the existing Super Store POS. The storefront supports **a demo catalog or the published Laravel POS catalog**. Demo mode does not place orders or change stock. Connected mode supports customer accounts and local/test COD checkout with a shared stock reservation. Staff fulfill those orders from Online Orders in the separate counter POS. Public checkout is still disabled.
 
 ## Run locally
 
@@ -25,7 +25,7 @@ See [.env.example](.env.example). Nuxt's server calls the existing Laravel backe
 
 Expected endpoint: `GET /api/store/catalog`, unauthenticated and limited to products published for the web. Return `{"products":[{"id":1,"name":"Basmati Rice","category":"Pantry","description":"Aromatic long-grain rice.","unit":"1 kg pack","price_minor":52000,"available":true,"image_url":null}]}`. Prices are PKR minor units; `available` is a boolean based on shared sellable stock, not a stock quantity. Published product photos are re-encoded as thumbnails by Laravel when PHP GD is enabled; otherwise a placeholder is shown. The catalog and image routes are read-only. Only public fields are forwarded. If the API is unavailable the storefront returns a 503 catalog response, never demo prices or stock.
 
-In the POS, open Products → Edit → Publish online, and save. Only active whole-piece or fixed-pack products can be published; the store uses the Sale Price. The backend uses physical stock minus internal reservations for sellable stock. The preview cart still does not reserve stock. Next come isolated customer accounts, COD checkout with server-computed totals and retry protection, and POS Online Orders fulfillment/COD reconciliation. Nothing in this repository requires production credentials or a direct MySQL connection.
+In the POS, open Products → Edit → Publish online, and save. Only active whole-piece or fixed-pack products can be published; the store uses the Sale Price. The backend uses physical stock minus internal reservations for sellable stock. Cart and quote do not reserve stock; placing a COD test order does. Stock is physically deducted at dispatch, not checkout. Nothing in this repository requires production credentials or a direct MySQL connection.
 
 Demo imagery is derived from the approved Market Select mockup and is separate from product photos in the future live catalog.
 
@@ -50,4 +50,4 @@ Follow the backend's local/test checkout instructions first, using a disposable 
 4. Select **Confirm Cash on Delivery order**. Save the reference, then check **Account → My Orders**. No money is collected. The POS register can't consume the reserved stock.
 5. If the response is interrupted, use **Check or retry original order** instead of starting another order. The original order and total are recovered when the attempt already committed.
 
-Leave the Laravel scheduler running to release unconfirmed holds after expiry. Demo and public production checkout remain disabled. This phase does not confirm, dispatch or settle an order.
+Leave the Laravel scheduler running to release unconfirmed holds after expiry. Demo and public production checkout remain disabled. For fulfillment, open **Online Orders** (truck icon) in the counter POS. Confirm before the deadline, pack, record dispatch at handover, then record delivery. Refresh **My Orders** to see the updated status. Delivery does not mark COD cash as received; returns and settlement are still out of scope.
