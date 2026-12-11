@@ -45,6 +45,7 @@ async function submit() {
             <label>Email<input v-model.trim="form.email" type="email" autocomplete="username" maxlength="254" required></label>
             <label>Password<input v-model="form.password" type="password" :autocomplete="registration ? 'new-password' : 'current-password'" :minlength="registration ? 12 : 1" maxlength="72" required :aria-describedby="registration ? 'password-hint' : undefined"></label>
             <small v-if="registration" id="password-hint" class="muted">Use at least 12 characters.</small>
+            <NuxtLink v-else class="text-link" to="/forgot-password">Forgot password?</NuxtLink>
             <button class="primary" :disabled="busy">{{ busy ? 'Please wait…' : registration ? 'Sign Up' : 'Sign In' }}</button>
           </form>
           <p class="muted">{{ registration ? 'Already have an account?' : 'New to Market Select?' }}

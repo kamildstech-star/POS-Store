@@ -8,20 +8,20 @@ export default defineEventHandler(async (event) => {
   const method = getMethod(event)
   const demo = String(config.storefrontDemo) === 'true'
   if (path === 'status' && method === 'GET') {
-    if (demo) return { enabled: false }
+    if (demo) return { enabled: false, password_reset_enabled: false }
     try {
-      const status = await $fetch<{ enabled: boolean }>('/api/store/checkout/status', {
+      const status = await $fetch<{ enabled: boolean; password_reset_enabled?: boolean }>('/api/store/checkout/status', {
         baseURL: posOrigin(config.posApiBase), timeout: 4000, redirect: 'error', retry: 0,
       })
-      return { enabled: status.enabled === true }
-    } catch { return { enabled: false } }
+      return { enabled: status.enabled === true, password_reset_enabled: status.enabled === true && status.password_reset_enabled === true }
+    } catch { return { enabled: false, password_reset_enabled: false } }
   }
   if (demo) throw createError({ statusCode: 404 })
   const uuid = '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}'
-  const identity = ['register', 'login', 'logout', 'session', 'address'].includes(path)
+  const identity = ['register', 'login', 'logout', 'session', 'address', 'forgot-password', 'reset-password'].includes(path)
   const readOrder = new RegExp('^orders/(?:attempts/)?' + uuid + '$').test(path)
   const allowed = method === 'GET' ? ['orders', 'session'].includes(path) || readOrder
-    : method === 'POST' ? ['register', 'login', 'logout', 'quote', 'orders'].includes(path)
+    : method === 'POST' ? ['register', 'login', 'logout', 'quote', 'orders', 'forgot-password', 'reset-password'].includes(path)
     : method === 'PUT' && path === 'address'
   if (!allowed) throw createError({ statusCode: 404 })
   const url = getRequestURL(event)
@@ -40,7 +40,7 @@ export default defineEventHandler(async (event) => {
   const upstreamPath = identity ? 'customer/' + path : path === 'quote' ? 'checkout/quote' : path
   const token = getCookie(event, sessionCookie)
   const headers: Record<string, string> = { Accept: 'application/json' }
-  if (token && /^[a-f0-9]{64}$/.test(token)) headers.Authorization = 'Bearer ' + token
+  if (!['forgot-password', 'reset-password'].includes(path) && token && /^[a-f0-9]{64}$/.test(token)) headers.Authorization = 'Bearer ' + token
   if (body) headers['Content-Type'] = 'application/json'
   const cookie = { ...cookieOptions, secure: url.protocol === 'https:' }
   try {
@@ -54,7 +54,7 @@ export default defineEventHandler(async (event) => {
       if (typeof data.token !== 'string' || !/^[a-f0-9]{64}$/.test(data.token)) throw new Error('Invalid session response')
       setCookie(event, sessionCookie, data.token, cookie)
     }
-    if (path === 'logout') deleteCookie(event, sessionCookie, cookie)
+    if (path === 'logout' || path === 'reset-password') deleteCookie(event, sessionCookie, cookie)
     delete data.token
     setResponseStatus(event, response.status)
     return data

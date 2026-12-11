@@ -80,6 +80,7 @@ function marketState() {
   const customer = shallowRef<Customer | null>(null)
   const customerState = ref<CustomerState>('loading')
   const checkoutEnabled = ref(false)
+  const passwordResetEnabled = ref(false)
   const city = ref('')
   let identityRevision = 0
   function setCustomer(value: Customer | null) {
@@ -91,9 +92,10 @@ function marketState() {
     const revision = ++identityRevision
     customerState.value = 'loading'
     try {
-      const config = await $fetch<{ enabled: boolean }>('/api/customer/status')
+      const config = await $fetch<{ enabled: boolean; password_reset_enabled?: boolean }>('/api/customer/status')
       if (revision !== identityRevision) return
       checkoutEnabled.value = config.enabled
+      passwordResetEnabled.value = config.enabled && config.password_reset_enabled === true
       if (!config.enabled) {
         customer.value = null
         customerState.value = 'disabled'
@@ -125,7 +127,7 @@ function marketState() {
   })
   return { data, error, status, refresh, search, category, products, quantities, count, cart, items, missingItems, subtotal, cartReady,
     announcement, imageAvailable, hideBrokenImage, change, removeItem, onOrdered,
-    customer, customerState, checkoutEnabled, city, setCustomer, checkSession, customerRequest }
+    customer, customerState, checkoutEnabled, passwordResetEnabled, city, setCustomer, checkSession, customerRequest }
 }
 
 const marketKey: InjectionKey<ReturnType<typeof marketState>> = Symbol('Market Select')

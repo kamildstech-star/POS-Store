@@ -55,3 +55,7 @@ Leave the Laravel scheduler running to release unconfirmed holds after expiry. D
 ### Customer pages
 
 Market Select has dedicated `/cart`, `/checkout`, `/sign-in`, `/sign-up`, `/account` and `/my-orders` pages. Each order has its own detail URL under `/my-orders/`. Cart quantities stay in the same browser while you navigate, sign in or sign up; demo and connected carts remain separate. Signed-out shoppers see **Sign In** in the header; signed-in shoppers see the **Account** icon with saved address, sign-out and **My Orders**. Order history and checkout still require the existing customer session. Local/test checkout remains Cash on Delivery; demo mode does not create accounts or place orders.
+
+### Customer password reset
+
+The Sign In page links to **Forgot password?**; the emailed link opens **Reset Password**. The storefront delegates the request to the existing Laravel customer API. To enable local testing, follow the Laravel README's SMTP and queue setup, and set the configured reset origin to the address shoppers actually open (normally `http://localhost:3000` locally). The feature remains disabled unless the connected Laravel preview explicitly enables it. The cart is preserved when resetting a password; customer sessions are revoked and the customer signs in again.

@@ -19,3 +19,10 @@ export function restoreCheckoutAttempt(raw) {
     return { attempt_id: item.attempt_id, quote_token: item.quote_token }
   } catch { return undefined }
 }
+
+export function readPasswordResetToken(fragment) {
+  if (typeof fragment !== 'string' || !fragment.startsWith('#') || fragment.length > 128) return ''
+  const params = new URLSearchParams(fragment.slice(1))
+  const values = params.getAll('token')
+  return values.length === 1 && /^[a-f0-9]{64}$/.test(values[0]) ? values[0] : ''
+}
