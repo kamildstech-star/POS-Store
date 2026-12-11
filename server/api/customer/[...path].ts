@@ -8,13 +8,16 @@ export default defineEventHandler(async (event) => {
   const method = getMethod(event)
   const demo = String(config.storefrontDemo) === 'true'
   if (path === 'status' && method === 'GET') {
-    if (demo) return { enabled: false, password_reset_enabled: false }
+    if (demo) return { enabled: false, password_reset_enabled: false, accepting_orders: false, delivery_zones: [] }
     try {
-      const status = await $fetch<{ enabled: boolean; password_reset_enabled?: boolean }>('/api/store/checkout/status', {
+      const status = await $fetch<{ enabled: boolean; password_reset_enabled?: boolean; accepting_orders?: boolean; delivery_zones?: unknown[] }>('/api/store/checkout/status', {
         baseURL: posOrigin(config.posApiBase), timeout: 4000, redirect: 'error', retry: 0,
       })
-      return { enabled: status.enabled === true, password_reset_enabled: status.enabled === true && status.password_reset_enabled === true }
-    } catch { return { enabled: false, password_reset_enabled: false } }
+      const enabled = status.enabled === true
+      return { enabled, password_reset_enabled: enabled && status.password_reset_enabled === true,
+        accepting_orders: enabled && status.accepting_orders === true,
+        delivery_zones: enabled && Array.isArray(status.delivery_zones) ? status.delivery_zones : [] }
+    } catch { return { enabled: false, password_reset_enabled: false, accepting_orders: false, delivery_zones: [] } }
   }
   if (demo) throw createError({ statusCode: 404 })
   const uuid = '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}'

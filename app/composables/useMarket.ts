@@ -2,7 +2,10 @@ import { inject, provide, type InjectionKey } from 'vue'
 import { cartLines, sanitizeCart, updateCart } from '#shared/catalog.mjs'
 
 export type Product = { id: number; name: string; category: string; unit: string; description: string; price_minor: number; image_url: string | null; available: boolean }
-export type Address = { recipient: string; phone: string; address_line: string; city: string }
+export type DeliveryAddress = { recipient: string; phone: string; address_line: string; zone_id: number }
+export type Address = Omit<DeliveryAddress, 'zone_id'> & { zone_id?: number; city: string; area?: string; delivery_estimate?: string | null }
+export type DeliveryZone = { id: number; city: string; area: string; fee_minor: number; estimate: string | null }
+type CheckoutConfig = { enabled: boolean; password_reset_enabled?: boolean; accepting_orders?: boolean; delivery_zones?: DeliveryZone[] }
 export type Customer = { id: number; name: string; email: string; address: Address | null }
 export type OrderLine = { product_id: number; name: string; quantity: number; unit_price_minor: number; line_total_minor: number }
 export type Bill = { lines: OrderLine[]; subtotal_minor: number; delivery_fee_minor: number; total_minor: number; address: Address }
@@ -81,7 +84,22 @@ function marketState() {
   const customerState = ref<CustomerState>('loading')
   const checkoutEnabled = ref(false)
   const passwordResetEnabled = ref(false)
-  const city = ref('')
+  const acceptingOrders = ref(false)
+  const deliveryZones = shallowRef<DeliveryZone[]>([])
+  const deliveryError = ref(false)
+  const deliveryLoading = ref(false)
+  function applyDelivery(config: CheckoutConfig) {
+    deliveryZones.value = Array.isArray(config.delivery_zones) ? config.delivery_zones : []
+    acceptingOrders.value = config.accepting_orders === true && deliveryZones.value.length > 0
+  }
+  async function refreshDelivery() {
+    if (deliveryLoading.value) return
+    deliveryLoading.value = true
+    deliveryError.value = false
+    try { applyDelivery(await $fetch<CheckoutConfig>('/api/customer/status')) }
+    catch { acceptingOrders.value = false; deliveryError.value = true }
+    finally { deliveryLoading.value = false }
+  }
   let identityRevision = 0
   function setCustomer(value: Customer | null) {
     if (value?.id !== customer.value?.id) identityRevision++
@@ -92,18 +110,18 @@ function marketState() {
     const revision = ++identityRevision
     customerState.value = 'loading'
     try {
-      const config = await $fetch<{ enabled: boolean; password_reset_enabled?: boolean }>('/api/customer/status')
+      const config = await $fetch<CheckoutConfig>('/api/customer/status')
       if (revision !== identityRevision) return
       checkoutEnabled.value = config.enabled
+      applyDelivery(config)
       passwordResetEnabled.value = config.enabled && config.password_reset_enabled === true
       if (!config.enabled) {
         customer.value = null
         customerState.value = 'disabled'
         return
       }
-      const session = await $fetch<{ customer: Customer | null; delivery_city: string }>('/api/customer/session')
+      const session = await $fetch<{ customer: Customer | null }>('/api/customer/session')
       if (revision !== identityRevision) return
-      city.value = session.delivery_city
       setCustomer(session.customer)
     } catch {
       if (revision !== identityRevision) return
@@ -127,7 +145,7 @@ function marketState() {
   })
   return { data, error, status, refresh, search, category, products, quantities, count, cart, items, missingItems, subtotal, cartReady,
     announcement, imageAvailable, hideBrokenImage, change, removeItem, onOrdered,
-    customer, customerState, checkoutEnabled, passwordResetEnabled, city, setCustomer, checkSession, customerRequest }
+    customer, customerState, checkoutEnabled, passwordResetEnabled, acceptingOrders, deliveryZones, deliveryError, deliveryLoading, refreshDelivery, setCustomer, checkSession, customerRequest }
 }
 
 const marketKey: InjectionKey<ReturnType<typeof marketState>> = Symbol('Market Select')

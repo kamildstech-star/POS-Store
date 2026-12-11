@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import type { Address, Customer } from '~/composables/useMarket'
+import type { DeliveryAddress, Customer } from '~/composables/useMarket'
 const { customer, customerRequest, setCustomer } = useMarket()
 const router = useRouter()
 const busy = ref(false)
 const message = ref('')
 const failed = ref(false)
 useSeoMeta({ title: 'Account', robots: 'noindex' })
-async function save(address: Address) {
+async function save(address: DeliveryAddress) {
   if (busy.value) return
   busy.value = true
   failed.value = false

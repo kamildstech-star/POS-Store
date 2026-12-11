@@ -35,7 +35,7 @@ onBeforeUnmount(() => { sequence++ })
       <ul class="cart-list"><li v-for="line in order.lines" :key="line.product_id"><span>{{ line.quantity }} × {{ line.name }}</span><strong>{{ orderMoney(line.line_total_minor) }}</strong></li></ul>
       <p class="total"><span>Delivery fee</span><span>{{ orderMoney(order.delivery_fee_minor) }}</span></p>
       <p class="total"><span>{{ closedOrder(order.status) ? 'Original order total' : 'Cash on delivery total' }}</span><strong>{{ orderMoney(order.total_minor) }}</strong></p>
-      <p class="muted">Delivery city: {{ order.address.city }}</p>
+      <p class="muted">Delivery area: {{ [order.address.area, order.address.city].filter(Boolean).join(', ') }}<template v-if="order.address.delivery_estimate"> · {{ order.address.delivery_estimate }}</template></p>
     </template>
   </section>
 </template>

@@ -1,23 +1,36 @@
 <script setup lang="ts">
-import type { Address } from '~/composables/useMarket'
+import type { DeliveryAddress } from '~/composables/useMarket'
 defineProps<{ busy: boolean; submitLabel: string; disabled?: boolean }>()
-const emit = defineEmits<{ save: [Address]; edit: [] }>()
-const { customer, city } = useMarket()
-const address = reactive<Address>({ recipient: '', phone: '', address_line: '', city: '' })
+const emit = defineEmits<{ save: [DeliveryAddress]; edit: [] }>()
+const { customer, deliveryZones, deliveryLoading, refreshDelivery } = useMarket()
+const address = reactive({ recipient: '', phone: '', address_line: '', zone_id: '' as number | '' })
+const zone = computed(() => deliveryZones.value.find(z => z.id === address.zone_id))
 watch(customer, value => {
-  Object.assign(address, value?.address ?? { recipient: value?.name ?? '', phone: '', address_line: '', city: city.value })
-  // An address from a prior delivery zone needs review before the next order.
-  if (address.city !== city.value) address.city = city.value
+  const saved = value?.address
+  Object.assign(address, {
+    recipient: saved?.recipient ?? value?.name ?? '', phone: saved?.phone ?? '',
+    address_line: saved?.address_line ?? '', zone_id: saved?.zone_id ?? '',
+  })
 }, { immediate: true })
+onMounted(() => { void refreshDelivery() })
+function submit() {
+  if (zone.value) emit('save', { ...address, zone_id: zone.value.id })
+}
 </script>
 <template>
-  <form class="checkout-form" @submit.prevent="emit('save', { ...address })" @input="emit('edit')">
+  <form class="checkout-form" @submit.prevent="submit" @input="emit('edit')">
     <fieldset class="market-fieldset" :disabled="busy">
       <label>Recipient<input v-model.trim="address.recipient" autocomplete="shipping name" maxlength="120" required></label>
       <label>Phone<input v-model.trim="address.phone" type="tel" autocomplete="shipping tel" maxlength="24" required></label>
       <label>Street address<textarea v-model.trim="address.address_line" autocomplete="shipping street-address" maxlength="250" rows="3" required /></label>
-      <label>City<select v-model="address.city" required><option :value="city">{{ city }}</option></select></label>
-      <button class="primary" :disabled="disabled || !city">{{ busy ? 'Please wait…' : submitLabel }}</button>
+      <label>Delivery area<select v-model="address.zone_id" required @change="emit('edit')">
+        <option disabled value="">Choose your area</option>
+        <option v-for="z in deliveryZones" :key="z.id" :value="z.id">{{ z.area }}, {{ z.city }}</option>
+      </select></label>
+      <p v-if="zone" class="muted">Delivery {{ orderMoney(zone.fee_minor) }}<template v-if="zone.estimate"> · {{ zone.estimate }}</template></p>
+      <p v-else-if="!deliveryZones.length && !deliveryLoading" class="notice">No delivery areas are available right now.</p>
+      <p v-else-if="address.zone_id && !zone" class="notice">Your saved area is no longer available. Choose another area.</p>
+      <button class="primary" :disabled="disabled || !zone">{{ busy ? 'Please wait…' : submitLabel }}</button>
     </fieldset>
   </form>
 </template>

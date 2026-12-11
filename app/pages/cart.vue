@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { formatPrice } from '#shared/catalog.mjs'
-const { cart, cartReady, items, count, subtotal, missingItems, checkoutEnabled, customerState, error, refresh,
+const { cart, cartReady, items, count, subtotal, missingItems, checkoutEnabled, acceptingOrders, customerState, error, refresh,
   imageAvailable, hideBrokenImage, change, removeItem } = useMarket()
 useSeoMeta({ title: 'Cart', robots: 'noindex' })
 </script>
@@ -29,9 +29,10 @@ useSeoMeta({ title: 'Cart', robots: 'noindex' })
         <h2>Order summary</h2>
         <p class="total"><span>Estimated subtotal</span><strong>Rs. {{ formatPrice(subtotal) }}</strong></p>
         <p class="muted">Delivery and final availability are confirmed at checkout.</p>
-        <NuxtLink v-if="checkoutEnabled" class="primary" to="/checkout">Continue to checkout</NuxtLink>
-        <p v-else-if="customerState === 'loading'" role="status">Checking checkout availability…</p>
-        <p v-else class="notice">Checkout isn’t enabled here. Cart items don’t reserve stock.</p>
+        <NuxtLink v-if="checkoutEnabled" class="primary" to="/checkout">{{ acceptingOrders ? 'Continue to checkout' : 'Open checkout' }}</NuxtLink>
+        <p v-if="checkoutEnabled && !acceptingOrders" class="notice">New orders are paused. Open checkout only if you need to check an earlier attempt.</p>
+        <p v-if="!checkoutEnabled && customerState === 'loading'" role="status">Checking checkout availability…</p>
+        <p v-else-if="!checkoutEnabled" class="notice">Checkout isn’t enabled here. Cart items don’t reserve stock.</p>
       </aside>
     </div>
   </main>

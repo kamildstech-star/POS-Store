@@ -59,3 +59,9 @@ Market Select has dedicated `/cart`, `/checkout`, `/sign-in`, `/sign-up`, `/acco
 ### Customer password reset
 
 The Sign In page links to **Forgot password?**; the emailed link opens **Reset Password**. The storefront delegates the request to the existing Laravel customer API. To enable local testing, follow the Laravel README's SMTP and queue setup, and set the configured reset origin to the address shoppers actually open (normally `http://localhost:3000` locally). The feature remains disabled unless the connected Laravel preview explicitly enables it. The cart is preserved when resetting a password; customer sessions are revoked and the customer signs in again.
+
+### Delivery zones and checkout pause
+
+Create the real service areas only after verifying coverage. For a disposable local test, open **counter POS → Settings → Delivery Zones & Checkout**, add a synthetic area with a fee and optional estimate, then save **Accept new COD orders**. The Laravel preview flag must still be enabled locally. Checkout starts paused and no areas are automatically published. A saved address from the old single-city setup needs an active area selected the next time it is used. The checkout review shows the chosen area and server-checked total. A changed or disabled area requires a new review, and existing orders keep their original address and charged fee.
+
+Pausing blocks new COD orders only. Sign in, password reset, My Orders, existing checkout-attempt recovery and staff fulfillment stay available. Cash on Delivery remains the only checkout payment option.
