@@ -31,10 +31,10 @@ let storageKey = ''
 const money = (n: number) => 'Rs. ' + formatPrice(n)
 const orderStatus: Record<string, string> = {
   pending: 'Awaiting confirmation', confirmed: 'Confirmed', packed: 'Packed', dispatched: 'Dispatched',
-  delivered: 'Delivered', cancelled: 'Cancelled', expired: 'Expired',
+  delivered: 'Delivered', failed_delivery: 'Delivery unsuccessful', returned: 'Returned to store', cancelled: 'Cancelled', expired: 'Expired',
 }
 const statusLabel = (status: string) => orderStatus[status] ?? 'Status unavailable'
-const orderIsClosed = (status: string) => status === 'expired' || status === 'cancelled'
+const orderIsClosed = (status: string) => ['expired','cancelled','failed_delivery','returned'].includes(status)
 
 const pkDate = (value: string) => new Intl.DateTimeFormat('en-PK', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Karachi' }).format(new Date(value))
 const nameFor = (id: number) => props.items.find(i => i.product_id === id)?.name ?? 'Product #' + id
