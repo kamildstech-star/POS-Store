@@ -4,3 +4,53 @@
 @media(max-width:575px){.top{grid-template-columns:1fr auto;gap:4px 8px;padding-block:10px}.search{grid-column:1/-1;grid-row:2}.account{gap:10px}.account span{font-size:.75rem}.quiet svg{width:16px}.hero{background-size:auto 63%;background-position:right top}.hero-inner{min-height:0;padding-top:152px}.hero-copy{background:#e9dacb;box-shadow:0 -12px 22px #e9dacb;width:100%;max-width:none;padding:13px 0 22px}.hero h1{font-size:3rem}.hero h1 br{display:none}.hero p:not(.eyebrow){font-size:.94rem}.gold{margin-top:13px}.grid{gap:9px}.card-copy{padding:8px}.buy{align-items:flex-start}.add{min-height:36px}.catalog{padding-top:21px}}
 
 .checkout-panel,.checkout-form,.checkout-review{display:grid;gap:10px}.checkout-form label{display:grid;gap:4px;font-weight:600}.checkout-form input,.checkout-form select,.checkout-form textarea{width:100%;padding:9px;border:1px solid var(--line);border-radius:7px;background:white;color:var(--ink);font:inherit}.checkout-nav{display:flex;gap:8px 15px;align-items:center;flex-wrap:wrap}.checkout-nav>span{flex:1;font-weight:700}.checkout-ref{overflow-wrap:anywhere;text-align:left}.checkout-launch{margin-top:12px}.checkout-panel .cart-list li>*{min-width:0}.checkout-panel .notice button{margin-top:8px}
+
+.account .sign-in-link,.account-icon,.cart-link{min-height:42px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
+.account .sign-in-link{padding:7px 13px;font-size:.86rem}
+.account-icon,.account-loading{width:42px;height:42px;border-radius:50%;background:#f3e8db;display:inline-flex;align-items:center;justify-content:center}
+.account-icon:hover,.cart-link.router-link-active{color:var(--wine)}
+.cart-link{gap:5px}
+.market-page{padding-block:clamp(24px,5vw,58px) 62px;min-height:64vh}
+.market-title{display:grid;gap:5px;margin:0 0 23px}
+.market-title h1,.auth-panel h1{font-size:clamp(2.2rem,5vw,3.65rem);letter-spacing:-.055em;line-height:1.05}
+.market-back{margin-bottom:16px}
+.muted{color:var(--muted)}
+.text-link{display:inline-block;color:var(--plum);background:none;border:0;padding:0;font:inherit;font-weight:650;text-decoration:underline;text-underline-offset:3px;text-align:start;width:fit-content}
+.market-panel{background:#fffbf6;border:1px solid var(--line);border-radius:16px;padding:clamp(14px,3vw,28px);min-width:0}
+.market-panel h2{font-size:clamp(1.35rem,2.2vw,1.85rem)}
+.market-columns{display:grid;grid-template-columns:minmax(0,2fr) minmax(250px,1fr);gap:clamp(14px,3vw,26px);align-items:start}
+.market-summary{display:grid;gap:13px;align-self:start}
+.market-summary .primary{display:block;text-align:center}
+.market-summary .total{border-top:1px solid var(--line);padding-top:10px;margin-top:0}
+.market-actions{display:flex;align-items:center;gap:10px 20px;flex-wrap:wrap}
+.gate-panel{display:grid;gap:12px}
+.gate-panel .primary{justify-self:start}
+.market-cart-lines,.market-orders{padding:0;margin:0;list-style:none}
+.market-cart-lines li{display:grid;grid-template-columns:72px minmax(0,1fr) auto auto;gap:clamp(8px,2vw,18px);align-items:center;padding-block:15px;border-bottom:1px solid var(--line)}
+.market-cart-lines li:first-child{padding-top:0}
+.market-cart-lines li:last-child,.market-orders li:last-child{border-bottom:0;padding-bottom:0}
+.market-cart-lines .market-missing{display:flex;justify-content:space-between}
+.market-thumb{height:72px;width:72px;display:grid;place-items:center;background:#f1e7dc;border-radius:10px;overflow:hidden;color:var(--gold);font:italic 1.2rem Georgia,serif}
+.market-thumb img{width:100%;height:100%;object-fit:cover}
+.market-cart-description h2{font-size:1.2rem;overflow-wrap:anywhere}
+.market-cart-description .text-link{font-size:.83rem}
+.market-line-total{white-space:nowrap;color:var(--plum)}
+.market-tag{display:inline-block;border-radius:999px;padding:3px 10px;background:#f2e6db;color:var(--plum);font-size:.8rem;font-weight:700;width:fit-content}
+.market-tag[data-status=delivered]{background:#e6efe5;color:#315d39}
+.market-tag:is([data-status=cancelled],[data-status=failed_delivery],[data-status=expired]){background:#f5e1e4;color:#803951}
+.auth-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin:auto;max-width:960px;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:#fffbf6}
+.auth-story{min-height:430px;background:linear-gradient(180deg,#32122500 8%,#321225ee 78%),url('/images/market-hero.webp') 65% center/cover;display:flex;align-items:end;padding:clamp(20px,5vw,42px);color:#fff}
+.auth-story .eyebrow{color:#f4d399}.auth-story-title{font:bold clamp(2.25rem,5vw,3.6rem)/.99 Georgia,serif;letter-spacing:-.06em;margin:7px 0 12px}
+.auth-story p:last-child{max-width:27ch}.auth-panel{border:0;border-radius:0;display:grid;align-content:center;gap:16px;padding:clamp(18px,4vw,44px)}
+.auth-panel .primary{justify-self:start}.auth-panel .checkout-form .primary{justify-self:stretch}
+.account-columns{grid-template-columns:minmax(230px,.72fr) minmax(0,1.28fr)}
+.profile-card,.address-card,.order-detail-panel,.orders-list-panel{display:grid;gap:12px}
+.profile-card{overflow-wrap:anywhere}.profile-card .primary{justify-self:start}
+.market-fieldset{border:0;min-width:0;margin:0;padding:0;display:grid;gap:12px}
+.market-fieldset .primary{justify-self:start}
+.orders-toolbar{display:flex;justify-content:space-between;align-items:center;gap:14px}
+.market-orders li{display:grid;grid-template-columns:minmax(145px,1fr) minmax(125px,.75fr) minmax(75px,.45fr) auto;align-items:center;gap:10px 16px;padding:14px 0;border-bottom:1px solid var(--line)}
+.order-reference{min-width:0}.order-reference .muted{font-size:.84rem}
+.order-detail-panel{max-width:760px}.order-detail-panel .total{margin-top:0}
+@media(max-width:740px){.market-columns,.account-columns,.auth-split{grid-template-columns:1fr}.auth-story{min-height:190px}.market-orders li{grid-template-columns:minmax(0,1fr) auto}.market-orders li .market-tag{justify-self:end}.market-orders li .text-link{justify-self:end}}
+@media(max-width:480px){.account .sign-in-link{min-height:38px;padding:5px 8px;font-size:.78rem}.account-icon,.account-loading{height:38px;width:38px}.cart-link span{display:none}.market-cart-lines li{grid-template-columns:52px minmax(0,1fr) auto;gap:8px}.market-thumb{width:52px;height:52px}.market-line-total{grid-column:2/-1;justify-self:end}}

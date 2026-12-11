@@ -51,3 +51,7 @@ Follow the backend's local/test checkout instructions first, using a disposable 
 5. If the response is interrupted, use **Check or retry original order** instead of starting another order. The original order and total are recovered when the attempt already committed.
 
 Leave the Laravel scheduler running to release unconfirmed holds after expiry. Demo and public production checkout remain disabled. For fulfillment, open **Online Orders** (truck icon) in the counter POS. Confirm before the deadline, pack, record dispatch at handover, then record delivery. Refresh **My Orders** to see the updated status. Delivery does not mark COD cash as received. The POS records failed deliveries, inspection of physically returned items, and courier collection/remittance separately. My Orders shows fulfillment status only, not internal payment history.
+
+### Customer pages
+
+Market Select has dedicated `/cart`, `/checkout`, `/sign-in`, `/sign-up`, `/account` and `/my-orders` pages. Each order has its own detail URL under `/my-orders/`. Cart quantities stay in the same browser while you navigate, sign in or sign up; demo and connected carts remain separate. Signed-out shoppers see **Sign In** in the header; signed-in shoppers see the **Account** icon with saved address, sign-out and **My Orders**. Order history and checkout still require the existing customer session. Local/test checkout remains Cash on Delivery; demo mode does not create accounts or place orders.

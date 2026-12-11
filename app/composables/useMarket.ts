@@ -1,0 +1,141 @@
+import { inject, provide, type InjectionKey } from 'vue'
+import { cartLines, sanitizeCart, updateCart } from '#shared/catalog.mjs'
+
+export type Product = { id: number; name: string; category: string; unit: string; description: string; price_minor: number; image_url: string | null; available: boolean }
+export type Address = { recipient: string; phone: string; address_line: string; city: string }
+export type Customer = { id: number; name: string; email: string; address: Address | null }
+export type OrderLine = { product_id: number; name: string; quantity: number; unit_price_minor: number; line_total_minor: number }
+export type Bill = { lines: OrderLine[]; subtotal_minor: number; delivery_fee_minor: number; total_minor: number; address: Address }
+export type Order = Bill & { reference: string; status: string; created_at: string; expires_at: string }
+export type CheckoutItem = { product_id: number; quantity: number; expected_price_minor: number | null; name: string }
+export type Quote = Bill & { ready: boolean; quote_token: string | null; issues: { product_id: number; name?: string; reason: string }[]; changes: { name: string; old_minor: number; new_minor: number }[] }
+export type Attempt = { attempt_id: string; quote_token: string }
+type CustomerState = 'loading' | 'unavailable' | 'disabled' | 'guest' | 'authenticated'
+type RequestOptions = { method?: 'GET' | 'POST' | 'PUT'; body?: Record<string, unknown>; query?: Record<string, string | number> }
+
+export function customerError(err: unknown, fallback = 'Could not complete that request. Try again.') {
+  const error = err as { data?: { errors?: Record<string, string[]>; message?: unknown } } | undefined
+  const first = Object.values(error?.data?.errors ?? {}).flat()[0]
+  return typeof first === 'string' ? first : typeof error?.data?.message === 'string' ? error.data.message : fallback
+}
+export function customerStatus(err: unknown) {
+  return (err as { response?: { status?: number }; statusCode?: number } | undefined)?.response?.status ??
+    (err as { statusCode?: number } | undefined)?.statusCode
+}
+
+function marketState() {
+  const { data, error, status, refresh } = useLazyFetch<{ demo: boolean; products: Product[] }>('/api/catalog', { key: 'market-catalog' })
+  const mode = computed(() => data.value ? (data.value.demo ? 'demo' : 'connected') : '')
+  const search = ref('')
+  const category = ref('')
+  const products = computed(() => data.value?.products ?? [])
+  const quantities = ref<Record<number, number>>({})
+  const cartReady = ref(false)
+  const cart = computed(() => cartLines(products.value, quantities.value) as (Product & { quantity: number })[])
+  const count = computed(() => Object.values(quantities.value).reduce((sum, q) => sum + q, 0))
+  const subtotal = computed(() => cart.value.filter(p => p.available).reduce((sum, p) => sum + p.quantity * p.price_minor, 0))
+  const items = computed<CheckoutItem[]>(() => Object.entries(quantities.value).map(([id, quantity]) => {
+    const product = products.value.find(p => p.id === Number(id))
+    return { product_id: Number(id), quantity, expected_price_minor: product?.price_minor ?? null, name: product?.name ?? 'Product #' + id }
+  }))
+  const missingItems = computed(() => items.value.filter(i => i.expected_price_minor === null))
+  const announcement = ref('')
+  const brokenImages = ref<Record<string, boolean>>({})
+  const imageAvailable = (p: Product) => p.image_url && !brokenImages.value[p.image_url]
+  function hideBrokenImage(p: Product) { if (p.image_url) brokenImages.value[p.image_url] = true }
+
+  let storageKey = ''
+  function loadCart(currentMode: string) {
+    if (!currentMode) return
+    const key = 'market-select-cart-' + currentMode
+    if (key === storageKey) return
+    storageKey = key
+    try { quantities.value = sanitizeCart(JSON.parse(localStorage.getItem(key) ?? '{}')) } catch { quantities.value = {} }
+    cartReady.value = true
+  }
+  function saveCart() {
+    if (storageKey) try { localStorage.setItem(storageKey, JSON.stringify(quantities.value)) } catch {}
+  }
+  function removeItem(id: number) {
+    const remaining = { ...quantities.value }; delete remaining[id]; quantities.value = remaining; saveCart()
+  }
+  function change(p: Product, delta: number) {
+    if (!cartReady.value) return
+    quantities.value = updateCart(quantities.value, p, delta)
+    saveCart()
+    announcement.value = p.name + ': ' + (quantities.value[p.id] || 0) + ' in cart'
+  }
+  function onOrdered(order: Order) {
+    const remaining = { ...quantities.value }
+    for (const line of order.lines) {
+      const left = (remaining[line.product_id] ?? 0) - line.quantity
+      if (left <= 0) delete remaining[line.product_id]
+      else remaining[line.product_id] = left
+    }
+    quantities.value = remaining
+    saveCart()
+    void refresh()
+  }
+
+  const customer = shallowRef<Customer | null>(null)
+  const customerState = ref<CustomerState>('loading')
+  const checkoutEnabled = ref(false)
+  const city = ref('')
+  let identityRevision = 0
+  function setCustomer(value: Customer | null) {
+    if (value?.id !== customer.value?.id) identityRevision++
+    customer.value = value
+    customerState.value = value ? 'authenticated' : 'guest'
+  }
+  async function checkSession() {
+    const revision = ++identityRevision
+    customerState.value = 'loading'
+    try {
+      const config = await $fetch<{ enabled: boolean }>('/api/customer/status')
+      if (revision !== identityRevision) return
+      checkoutEnabled.value = config.enabled
+      if (!config.enabled) {
+        customer.value = null
+        customerState.value = 'disabled'
+        return
+      }
+      const session = await $fetch<{ customer: Customer | null; delivery_city: string }>('/api/customer/session')
+      if (revision !== identityRevision) return
+      city.value = session.delivery_city
+      setCustomer(session.customer)
+    } catch {
+      if (revision !== identityRevision) return
+      customer.value = null
+      customerState.value = 'unavailable'
+    }
+  }
+  async function customerRequest<T>(path: string, options?: RequestOptions) {
+    const revision = identityRevision
+    try { return await $fetch<T>('/api/customer/' + path, options) }
+    catch (err) {
+      if (customerStatus(err) === 401 && revision === identityRevision && customer.value) setCustomer(null)
+      throw err
+    }
+  }
+
+  onMounted(() => {
+    loadCart(mode.value)
+    watch(mode, loadCart)
+    void checkSession()
+  })
+  return { data, error, status, refresh, search, category, products, quantities, count, cart, items, missingItems, subtotal, cartReady,
+    announcement, imageAvailable, hideBrokenImage, change, removeItem, onOrdered,
+    customer, customerState, checkoutEnabled, city, setCustomer, checkSession, customerRequest }
+}
+
+const marketKey: InjectionKey<ReturnType<typeof marketState>> = Symbol('Market Select')
+export function provideMarket() {
+  const market = marketState()
+  provide(marketKey, market)
+  return market
+}
+export function useMarket() {
+  const market = inject(marketKey)
+  if (!market) throw new Error('Market Select pages require the storefront layout.')
+  return market
+}
