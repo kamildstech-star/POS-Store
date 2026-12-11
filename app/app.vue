@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { cartLines, filterCatalog, formatPrice, sanitizeCart, updateCart } from '../shared/catalog.mjs'
+import { cartLines, filterCatalog, formatPrice, sanitizeCart, updateCart } from '#shared/catalog.mjs'
 
 type Product = { id: number; name: string; category: string; unit: string; description: string; price_minor: number; image_url: string | null; available: boolean }
 useSeoMeta({ title: 'Market Select | Super Store', description: 'Shop groceries and everyday essentials from Super Store.' })

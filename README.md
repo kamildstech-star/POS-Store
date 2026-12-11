@@ -28,3 +28,14 @@ Expected endpoint: `GET /api/store/catalog`, unauthenticated and limited to prod
 In the POS, open Products → Edit → Publish online, and save. Only active whole-piece or fixed-pack products can be published; the store uses the Sale Price. The backend uses physical stock minus internal reservations for sellable stock. The preview cart still does not reserve stock. Next come isolated customer accounts, COD checkout with server-computed totals and retry protection, and POS Online Orders fulfillment/COD reconciliation. Nothing in this repository requires production credentials or a direct MySQL connection.
 
 Demo imagery is derived from the approved Market Select mockup and is separate from product photos in the future live catalog.
+
+### Windows: catalog module not found in `.nuxt/dev`
+
+Stop the dev server, pull the latest `POS-Store` source and run the following in PowerShell from the folder containing `package.json`:
+
+```powershell
+if (Test-Path .nuxt) { Remove-Item .nuxt -Recurse -Force }
+npm run dev
+```
+
+This rebuilds Nuxt's generated development files. Leave `.env` and the Laravel database as they are.

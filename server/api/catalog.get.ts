@@ -1,4 +1,4 @@
-import { demoCatalog, publicCatalog } from '../../shared/catalog.mjs'
+import { demoCatalog, publicCatalog } from '#shared/catalog.mjs'
 
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig(event)
