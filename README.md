@@ -39,3 +39,15 @@ npm run dev
 ```
 
 This rebuilds Nuxt's generated development files. Leave `.env` and the Laravel database as they are.
+
+### Rehearse customer accounts and COD checkout
+
+Follow the backend's local/test checkout instructions first, using a disposable database and a deliberately published dummy product in stock. Set the Nuxt connection to `NUXT_STOREFRONT_DEMO=false` and the Laravel origin, then restart `npm run dev`.
+
+1. Add the dummy product to the cart and select **Continue to checkout**.
+2. Create a test customer or sign in. Enter a synthetic delivery address in the configured test city; use a test password at least 12 characters long.
+3. Select **Review COD total**. Check the server price and delivery fee. Alter price or unpublish in POS before submitting to exercise stale-quote protection; review again before placing.
+4. Select **Confirm Cash on Delivery order**. Save the reference, then check **Account → My Orders**. No money is collected. The POS register can't consume the reserved stock.
+5. If the response is interrupted, use **Check or retry original order** instead of starting another order. The original order and total are recovered when the attempt already committed.
+
+Leave the Laravel scheduler running to release unconfirmed holds after expiry. Demo and public production checkout remain disabled. This phase does not confirm, dispatch or settle an order.

@@ -13,7 +13,7 @@ const visible = computed(() => filterCatalog(products.value, search.value, categ
 const quantities = ref<Record<number, number>>({})
 const cart = computed(() => cartLines(products.value, quantities.value))
 const count = computed(() => cart.value.reduce((sum, p) => sum + p.quantity, 0))
-const subtotal = computed(() => cart.value.reduce((sum, p) => sum + p.quantity * p.price_minor, 0))
+const subtotal = computed(() => cart.value.filter(p => p.available).reduce((sum, p) => sum + p.quantity * p.price_minor, 0))
 const announcement = ref('')
 const brokenImages = ref<Record<string, boolean>>({})
 function imageAvailable(product: Product) {
@@ -23,8 +23,29 @@ function hideBrokenImage(product: Product) {
   if (product.image_url) brokenImages.value[product.image_url] = true
 }
 const dialog = ref<HTMLDialogElement>()
-const view = ref<'cart' | 'product' | 'account'>('cart')
+const view = ref<'cart' | 'product' | 'account' | 'checkout'>('cart')
 const selected = ref<Product>()
+const checkoutEnabled = ref(false)
+const items = computed(() => Object.entries(quantities.value).map(([id, quantity]) => {
+  const p = products.value.find(product => product.id === Number(id))
+  return { product_id: Number(id), quantity, expected_price_minor: p?.price_minor ?? null, name: p?.name ?? 'Product #' + id }
+}))
+const missingItems = computed(() => items.value.filter(i => i.expected_price_minor === null))
+function saveCart() {
+  if (storageKey) try { localStorage.setItem(storageKey, JSON.stringify(quantities.value)) } catch {}
+}
+function removeItem(id: number) {
+  const remaining = { ...quantities.value }; delete remaining[id]; quantities.value = remaining; saveCart()
+}
+function onOrdered(order: { lines: { product_id: number; quantity: number }[] }) {
+  for (const line of order.lines) {
+    const remaining = (quantities.value[line.product_id] ?? 0) - line.quantity
+    if (remaining <= 0) removeItem(line.product_id)
+    else quantities.value = { ...quantities.value, [line.product_id]: remaining }
+  }
+  saveCart()
+  void refresh()
+}
 let storageKey = ''
 function loadCart(currentMode: string) {
   if (!currentMode) return
@@ -34,13 +55,14 @@ function loadCart(currentMode: string) {
 onMounted(() => {
   loadCart(mode.value)
   watch(mode, loadCart)
+  $fetch<{ enabled: boolean }>('/api/customer/status').then(result => { checkoutEnabled.value = result.enabled }).catch(() => {})
 })
 function change(p: Product, delta: number) {
   quantities.value = updateCart(quantities.value, p, delta)
   if (storageKey) try { localStorage.setItem(storageKey, JSON.stringify(quantities.value)) } catch {}
   announcement.value = p.name + ': ' + (quantities.value[p.id] || 0) + ' in cart'
 }
-function open(kind: 'cart' | 'product' | 'account', product?: Product) {
+function open(kind: 'cart' | 'product' | 'account' | 'checkout', product?: Product) {
   view.value = kind
   selected.value = product
   if (!dialog.value?.open) dialog.value?.showModal()
@@ -92,16 +114,21 @@ function showSearch() {
   <p class="sr" role="status">{{ announcement }}</p>
 
   <dialog ref="dialog" class="dialog" aria-labelledby="dialog-title">
-    <div class="dialog-title"><h2 id="dialog-title">{{ view === 'cart' ? 'Your cart' : view === 'account' ? 'Your account' : selected?.name }}</h2><button class="quiet close" aria-label="Close" autofocus type="button" @click="dialog?.close()">×</button></div>
+    <div class="dialog-title"><h2 id="dialog-title">{{ view === 'cart' ? 'Your cart' : view === 'account' ? 'Your account' : view === 'checkout' ? 'Checkout' : selected?.name }}</h2><button class="quiet close" aria-label="Close" autofocus type="button" @click="dialog?.close()">×</button></div>
     <template v-if="view === 'cart'">
-      <p v-if="!cart.length">Your cart is empty.</p>
+      <p v-if="!items.length">Your cart is empty.</p>
       <ul v-else class="cart-list">
         <li v-for="p in cart" :key="p.id"><div><strong>{{ p.name }}</strong><small>{{ p.available ? 'Rs. ' + formatPrice(p.price_minor * p.quantity) : 'Now out of stock' }}</small></div><div class="stepper"><button type="button" :aria-label="'Remove one ' + p.name" @click="change(p, -1)">−</button><span :aria-label="'Quantity ' + p.quantity">{{ p.quantity }}</span><button type="button" :aria-label="'Add one ' + p.name" :disabled="!p.available || p.quantity >= 99" @click="change(p, 1)">+</button></div></li>
       </ul>
       <p v-if="cart.length" class="total"><span>Estimated subtotal</span><strong>Rs. {{ formatPrice(subtotal) }}</strong></p>
-      <p class="notice">Checkout isn't available in this preview. Adding items doesn't place an order or reserve stock.</p>
+      <ul v-if="missingItems.length" class="cart-list"><li v-for="item in missingItems" :key="item.product_id"><span>{{ item.name }} is no longer listed.</span><button type="button" class="quiet" @click="removeItem(item.product_id)">Remove</button></li></ul>
+      <button v-if="checkoutEnabled && items.length" type="button" class="primary checkout-launch" @click="open('checkout')">Continue to checkout</button>
+      <p v-if="!checkoutEnabled" class="notice">Checkout isn't enabled here. Adding items doesn't place an order or reserve stock.</p>
     </template>
-    <p v-else-if="view === 'account'" class="notice">Customer sign-in and order history aren't available in this preview.</p>
+    <template v-else-if="view === 'account' || view === 'checkout'">
+      <StoreCheckout v-if="checkoutEnabled" :checkout="view === 'checkout'" :items="items" @back="open('cart')" @ordered="onOrdered" @remove="removeItem" />
+      <p v-else class="notice">Customer sign-in and order history aren't enabled here.</p>
+    </template>
     <template v-else-if="selected">
       <img v-if="imageAvailable(selected)" class="detail-image" :src="selected.image_url || undefined" @error="hideBrokenImage(selected)" :alt="selected.name">
       <p>{{ selected.description || selected.category }} <span v-if="selected.unit">· {{ selected.unit }}</span></p>
