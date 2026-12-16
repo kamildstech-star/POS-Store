@@ -42,7 +42,7 @@ async function showSearch() {
     </nav>
   </header>
   <NuxtPage />
-  <footer class="shell footer"><span>Super Store · Market Select</span><span>Cash on delivery · PKR</span></footer>
+  <footer class="shell footer"><span>Super Store · Market Select</span><NuxtLink class="text-link" to="/delivery">Delivery &amp; Help</NuxtLink><span>Cash on delivery · PKR</span></footer>
   <p class="sr" role="status">{{ announcement }}</p>
 </template>
 

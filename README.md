@@ -65,3 +65,8 @@ The Sign In page links to **Forgot password?**; the emailed link opens **Reset P
 Create the real service areas only after verifying coverage. For a disposable local test, open **counter POS → Settings → Delivery Zones & Checkout**, add a synthetic area with a fee and optional estimate, then save **Accept new COD orders**. The Laravel preview flag must still be enabled locally. Checkout starts paused and no areas are automatically published. A saved address from the old single-city setup needs an active area selected the next time it is used. The checkout review shows the chosen area and server-checked total. A changed or disabled area requires a new review, and existing orders keep their original address and charged fee.
 
 Pausing blocks new COD orders only. Sign in, password reset, My Orders, existing checkout-attempt recovery and staff fulfillment stay available. Cash on Delivery remains the only checkout payment option.
+
+Delivery & Help shows configured delivery areas and prices to guests. The
+final COD review uses the exact quoted destination, with its phone masked.
+My Orders shows actual handoff time after dispatch and a tracking code only
+when staff explicitly verified it. These are not live carrier updates.

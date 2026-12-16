@@ -54,3 +54,8 @@
 .order-detail-panel{max-width:760px}.order-detail-panel .total{margin-top:0}
 @media(max-width:740px){.market-columns,.account-columns,.auth-split{grid-template-columns:1fr}.auth-story{min-height:190px}.market-orders li{grid-template-columns:minmax(0,1fr) auto}.market-orders li .market-tag{justify-self:end}.market-orders li .text-link{justify-self:end}}
 @media(max-width:480px){.account .sign-in-link{min-height:38px;padding:5px 8px;font-size:.78rem}.account-icon,.account-loading{height:38px;width:38px}.cart-link span{display:none}.market-cart-lines li{grid-template-columns:52px minmax(0,1fr) auto;gap:8px}.market-thumb{width:52px;height:52px}.market-line-total{grid-column:2/-1;justify-self:end}}
+
+.quoted-address{border-top:1px solid var(--line,#e6d9cf);padding-block:1rem;overflow-wrap:anywhere}
+.quoted-address h3,.quoted-address p{margin:0 0 .5rem}
+.tracking-code{display:block;max-width:100%;margin-top:.35rem;padding:.5rem;border:1px solid #bba9b5;border-radius:.4rem;background:#fff;color:#4e1b34}
+.delivery-list{list-style:none;padding:0}.delivery-list li{display:flex;justify-content:space-between;gap:1rem;border-bottom:1px solid #e6d9cf;padding:.7rem 0}.delivery-list small{display:block}

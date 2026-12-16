@@ -3,6 +3,14 @@ import { restoreCheckoutAttempt, validOrderReference } from '#shared/customer-fl
 import type { DeliveryAddress, Attempt, Customer, Order, Quote } from '~/composables/useMarket'
 const { customer, customerRequest, setCustomer, items, cartReady, error: catalogError, refresh, removeItem, onOrdered, acceptingOrders, deliveryError, deliveryLoading, refreshDelivery } = useMarket()
 const router = useRouter()
+const addressSection = ref<HTMLElement>()
+function editAddress() {
+  quote.value = undefined
+  addressSection.value?.querySelector('input')?.focus()
+}
+function maskedPhone(phone: string) {
+  return '•••• ' + phone.replace(/\D/g, '').slice(-4)
+}
 const quote = shallowRef<Quote>()
 const attempt = shallowRef<Attempt>()
 const ready = ref(false)
@@ -35,10 +43,11 @@ async function review(address: DeliveryAddress) {
   message.value = ''
   quote.value = undefined
   try {
-    const saved = await customerRequest<{ customer: Customer }>('address', { method: 'PUT', body: address })
+    const saved = await customerRequest<{ customer: Customer; address_revision: string }>('address', { method: 'PUT', body: address })
     if (customer.value?.id !== id) return
     setCustomer(saved.customer)
-    quote.value = await customerRequest<Quote>('quote', { method: 'POST', body: { items: items.value.map(({name, ...item}) => item) } })
+    const reviewed = await customerRequest<Quote>('quote', { method: 'POST', body: { address_revision: saved.address_revision, items: items.value.map(({name, ...item}) => item) } })
+    if (customer.value?.id === id) quote.value = reviewed
   } catch (error) { message.value = customerError(error); void refreshDelivery() }
   finally { busy.value = false }
 }
@@ -85,7 +94,7 @@ async function place() {
         <button class="text-link" type="button" :disabled="deliveryLoading" @click="refreshDelivery">Check availability</button></div>
     </div>
     <div v-else class="market-columns checkout-columns">
-      <section class="market-panel address-card"><h2>Delivery address</h2>
+      <section ref="addressSection" class="market-panel address-card"><h2>Delivery address</h2>
         <DeliveryAddressForm :busy="busy" submit-label="Review COD total" @save="review" @edit="quote = undefined" />
       </section>
       <aside class="market-panel market-summary checkout-review" aria-label="Review your order">
@@ -99,7 +108,13 @@ async function place() {
           </ul>
           <p v-for="change in quote.changes" :key="change.name" class="notice">{{ change.name }} price changed from {{ orderMoney(change.old_minor) }} to {{ orderMoney(change.new_minor) }}.</p>
           <ul class="cart-list"><li v-for="line in quote.lines" :key="line.product_id">{{ line.quantity }} × {{ line.name }} <strong>{{ orderMoney(line.line_total_minor) }}</strong></li></ul>
-          <p class="muted">Deliver to {{ quote.address.area }}, {{ quote.address.city }} <span v-if="quote.address.delivery_estimate">· {{ quote.address.delivery_estimate }}</span></p>
+          <section class="quoted-address" aria-label="Confirmed delivery destination">
+            <h3>Deliver to</h3>
+            <strong>{{ quote.address.recipient }}</strong>
+            <p>{{ quote.address.address_line }}<br>{{ quote.address.area }}, {{ quote.address.city }}</p>
+            <p>Phone {{ maskedPhone(quote.address.phone) }}<template v-if="quote.address.delivery_estimate"> · {{ quote.address.delivery_estimate }}</template></p>
+            <button class="text-link" type="button" :disabled="busy" @click="editAddress">Edit address</button>
+          </section>
           <p class="total"><span>Delivery fee</span><span>{{ orderMoney(quote.delivery_fee_minor) }}</span></p>
           <p class="total"><span>{{ quote.ready ? 'Total due on delivery' : 'Estimated total for available items' }}</span><strong>{{ orderMoney(quote.total_minor) }}</strong></p>
           <button v-if="quote.ready" class="primary" type="button" :disabled="busy" @click="place">Confirm Cash on Delivery order</button>
