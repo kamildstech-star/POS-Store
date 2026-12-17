@@ -79,13 +79,15 @@ function openProduct(product: Product) {
       <div v-else-if="!visible.length" class="empty"><p>{{ products.length ? 'No products match your search.' : 'No products have been published yet.' }}</p><NuxtLink v-if="search || category" class="primary" to="/?all=1#catalog">Clear filters</NuxtLink></div>
       <div v-else class="grid">
         <article v-for="p in displayed" :key="p.id" class="card">
+          <WishlistButton :product="p" />
           <button class="photo" type="button" :aria-label="'Quick view: ' + p.name" @click="openProduct(p)">
             <img v-if="imageAvailable(p)" :src="p.image_url || undefined" @error="hideBrokenImage(p)" alt="" width="310" height="238" loading="lazy">
             <span v-else class="placeholder" aria-hidden="true">MS</span>
+            <span v-if="!p.available" class="product-stock-ribbon" aria-hidden="true">Out of stock</span>
           </button>
           <div class="card-copy">
             <div class="card-meta"><h3><NuxtLink :to="productPath(p.id)" :prefetch="false">{{ p.name }}</NuxtLink></h3><strong>Rs. {{ formatPrice(p.price_minor) }}</strong></div>
-            <div class="card-meta"><p class="unit">{{ p.unit || p.category }}</p><span class="availability" :class="{ depleted: !p.available }">{{ p.available ? 'In stock' : 'Out of stock' }}</span></div>
+            <div class="card-meta"><p class="unit">{{ p.unit || p.category }}</p><span v-if="p.available" class="availability">In stock</span><span v-else class="sr">Out of stock</span></div>
             <div class="card-actions">
               <div v-if="p.available" class="product-stepper" role="group" :aria-label="p.name + ' quantity'">
                 <button type="button" :aria-label="'Decrease quantity for ' + p.name" :disabled="!cartReady || picked(p) <= 1" @click="step(p, -1)">−</button>

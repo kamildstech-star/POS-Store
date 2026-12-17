@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { catalogLocation } from '#shared/catalog-navigation.mjs'
-const { data, count, announcement, customerState } = provideMarket()
+const market = provideMarket()
+provideWishlist(market)
+const { data, count, announcement, customerState } = market
 const route = useRoute()
 const router = useRouter()
 useHead({ titleTemplate: title => title ? title + ' | Market Select' : 'Market Select | Super Store' })
@@ -36,6 +38,9 @@ async function showSearch() {
       <button class="search-submit" type="submit" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg></button>
     </form>
     <nav class="account" aria-label="Shop shortcuts">
+      <NuxtLink class="quiet header-orders" to="/my-orders" aria-label="My Orders" title="My Orders">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v3h3v15H4V6h3zM8 11h8m-8 5h8M7 6h10"/></svg><span>My Orders</span>
+      </NuxtLink>
       <span v-if="customerState === 'loading'" class="account-loading" role="status"><span class="sr">Checking sign-in</span></span>
       <NuxtLink v-else-if="customerState === 'authenticated'" class="quiet account-icon" to="/account" aria-label="Account" title="Account"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2z"/></svg></NuxtLink>
       <NuxtLink v-else class="primary sign-in-link" to="/sign-in">Sign In</NuxtLink>

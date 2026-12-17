@@ -33,3 +33,10 @@ test('checkout preserves an existing attempt and requires secure UUID generation
   assert.deepEqual(checkoutAttempt(undefined, 'current quote', cryptoProvider), { attempt_id: uuid, quote_token: 'current quote' })
   assert.equal(calls, 1)
 })
+
+test('sign in can return to wishlist or one public product, not an external URL', () => {
+  assert.equal(customerDestination('/wishlist'), '/wishlist')
+  assert.equal(customerDestination('/products/42'), '/products/42')
+  assert.equal(customerDestination('/products/42?next=//elsewhere.example'), '/account')
+  assert.equal(customerDestination('//elsewhere.example/products/42'), '/account')
+})

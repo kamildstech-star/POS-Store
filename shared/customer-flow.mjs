@@ -1,5 +1,5 @@
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/
-const localDestinations = new Set(['/account', '/cart', '/checkout', '/my-orders'])
+const localDestinations = new Set(['/account', '/cart', '/checkout', '/my-orders', '/wishlist'])
 
 export function validOrderReference(value) {
   return typeof value === 'string' && uuid.test(value)
@@ -7,6 +7,7 @@ export function validOrderReference(value) {
 
 export function customerDestination(value) {
   if (typeof value !== 'string') return '/account'
+  if (/^\/products\/[1-9][0-9]{0,14}$/.test(value)) return value
   if (localDestinations.has(value)) return value
   return value.startsWith('/my-orders/') && validOrderReference(value.slice('/my-orders/'.length)) ? value : '/account'
 }

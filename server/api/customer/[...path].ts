@@ -1,3 +1,5 @@
+import { publicCatalog } from '#shared/catalog.mjs'
+
 const sessionCookie = 'market_select_customer'
 const cookieOptions = { httpOnly: true, sameSite: 'lax' as const, path: '/api/customer', maxAge: 7 * 86400 }
 
@@ -24,11 +26,12 @@ export default defineEventHandler(async (event) => {
   }
   if (demo) throw createError({ statusCode: 404 })
   const uuid = '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}'
-  const identity = ['register', 'login', 'logout', 'session', 'address', 'forgot-password', 'reset-password'].includes(path)
+  const wishlistItem = /^wishlist\/[1-9][0-9]{0,14}$/.test(path)
+  const identity = path === 'wishlist' || wishlistItem || ['register', 'login', 'logout', 'session', 'address', 'forgot-password', 'reset-password'].includes(path)
   const readOrder = new RegExp('^orders/(?:attempts/)?' + uuid + '$').test(path)
-  const allowed = method === 'GET' ? ['orders', 'session'].includes(path) || readOrder
+  const allowed = method === 'GET' ? ['orders', 'session', 'wishlist'].includes(path) || readOrder
     : method === 'POST' ? ['register', 'login', 'logout', 'quote', 'orders', 'forgot-password', 'reset-password'].includes(path)
-    : method === 'PUT' && path === 'address'
+    : method === 'PUT' && (path === 'address' || wishlistItem)
   if (!allowed) throw createError({ statusCode: 404 })
   const url = getRequestURL(event)
   if (method !== 'GET') {
@@ -61,6 +64,13 @@ export default defineEventHandler(async (event) => {
       setCookie(event, sessionCookie, data.token, cookie)
     }
     if (path === 'logout' || path === 'reset-password') deleteCookie(event, sessionCookie, cookie)
+    if (path === 'wishlist') {
+      if (!Array.isArray(data.ids) || data.ids.length > 100 || !data.ids.every(id => Number.isSafeInteger(id) && id > 0)) {
+        throw new Error('Invalid wishlist response')
+      }
+      setResponseStatus(event, response.status)
+      return { ids: data.ids, products: publicCatalog(data.products).filter(row => (data.ids as number[]).includes(row.id)) }
+    }
     delete data.token
     setResponseStatus(event, response.status)
     return data
