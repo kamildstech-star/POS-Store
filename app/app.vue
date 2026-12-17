@@ -31,9 +31,9 @@ async function showSearch() {
     </NuxtLink>
     <nav class="primary-nav" aria-label="Store navigation"><NuxtLink to="/">Home</NuxtLink><NuxtLink to="/?all=1#catalog">Products</NuxtLink><NuxtLink to="/#about-store">About</NuxtLink><NuxtLink to="/delivery">Delivery</NuxtLink></nav>
     <form class="search" role="search" @submit.prevent="showSearch">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg>
       <label class="sr" for="grocery-search">Search groceries</label>
-      <input id="grocery-search" v-model="searchInput" type="search" placeholder="Search groceries" maxlength="100">
+      <input id="grocery-search" v-model="searchInput" type="search" placeholder="Search groceries" maxlength="100" enterkeyhint="search">
+      <button class="search-submit" type="submit" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg></button>
     </form>
     <nav class="account" aria-label="Shop shortcuts">
       <span v-if="customerState === 'loading'" class="account-loading" role="status"><span class="sr">Checking sign-in</span></span>

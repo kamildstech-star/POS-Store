@@ -4,6 +4,7 @@ export default defineNuxtConfig({
   runtimeConfig: {
     storefrontDemo: true,
     posApiBase: 'http://127.0.0.1:8000',
+    public: { storeOrigin: '' },
   },
   devServer: { port: 3000 },
   routeRules: {

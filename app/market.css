@@ -230,3 +230,8 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline-color:#287b49}
 .product-page-price{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .product-page-price strong{font-size:1.4rem;color:var(--plum)}
 @media(max-width:650px){.product-page{grid-template-columns:minmax(0,1fr)}.product-page-photo{max-height:290px}}
+
+.search .search-submit{margin-inline-end:-8px;min-width:44px;min-height:44px;display:grid;place-items:center;border:0;border-radius:999px;background:transparent;color:var(--plum);flex:none}
+.search .search-submit:hover{background:var(--shop-soft)}
+.checkout-quantity{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap}
+.checkout-review .cart-list button.text-link{min-height:40px}

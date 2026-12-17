@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { formatPrice } from '#shared/catalog.mjs'
 import { productId } from '#shared/product-links.mjs'
+import { productShare } from '#shared/product-share.mjs'
 
 definePageMeta({ key: route => route.path })
 const route = useRoute()
+const config = useRuntimeConfig()
 const id = productId(route.params.id)
 const { status, products, error, refresh, quantities, cartReady, change, imageAvailable, hideBrokenImage } = useMarket()
 const event = useRequestEvent()
@@ -17,7 +19,16 @@ const unavailable = computed(() => id !== null && Boolean(error.value))
 if (event && unavailable.value) setResponseStatus(event, 503)
 else if (event && !product.value) setResponseStatus(event, 404)
 
+const share = computed(() => unavailable.value ? undefined : productShare(config.public.storeOrigin, config.app.baseURL, product.value))
+useHead(() => ({ link: share.value ? [{ rel: 'canonical', href: share.value.url }] : [] }))
 useSeoMeta({
+  ogTitle: () => share.value?.title,
+  ogDescription: () => share.value?.description,
+  ogImage: () => share.value?.image,
+  ogImageAlt: () => share.value?.title,
+  ogUrl: () => share.value?.url,
+  ogType: () => share.value ? 'website' : undefined,
+  twitterCard: () => share.value ? 'summary_large_image' : undefined,
   title: () => unavailable.value ? 'Product temporarily unavailable' : product.value?.name || 'Product not found',
   description: () => !unavailable.value && product.value ? product.value.description || `Shop ${product.value.name} at Super Store.` : undefined,
   robots: () => unavailable.value || !product.value ? 'noindex' : undefined,
@@ -27,12 +38,10 @@ const remaining = computed(() => product.value ? Math.max(0, 99 - (quantities.va
 const quantity = ref(1)
 const lastAdded = ref(0)
 const picked = computed(() => Math.min(quantity.value, Math.max(1, remaining.value)))
-function addToCart() {
+async function addToCart() {
   const item = product.value
   if (!cartReady.value || unavailable.value || !item?.available || !remaining.value) return
-  const before = quantities.value[item.id] || 0
-  change(item, picked.value)
-  lastAdded.value = (quantities.value[item.id] || 0) - before
+  lastAdded.value = await change(item, picked.value)
   quantity.value = 1
 }
 </script>

@@ -25,15 +25,13 @@ function picked(product: Product) { return Math.min(Math.max(1, remaining(produc
 function step(product: Product, direction: number) {
   picks[product.id] = Math.max(1, Math.min(remaining(product), picked(product) + direction))
 }
-function addProduct(product: Product, quantity: number) {
+async function addProduct(product: Product, quantity: number) {
   if (!cartReady.value || !product.available || !remaining(product)) return
-  const before = quantities.value[product.id] || 0
-  change(product, quantity)
-  const added = (quantities.value[product.id] || 0) - before
+  const added = await change(product, quantity)
   if (added > 0) lastAdded.value = { id: product.id, count: added }
 }
-function addPicked(product: Product) {
-  addProduct(product, picked(product))
+async function addPicked(product: Product) {
+  await addProduct(product, picked(product))
   picks[product.id] = 1
 }
 const selected = ref<Product>()
