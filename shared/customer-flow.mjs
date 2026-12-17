@@ -20,6 +20,15 @@ export function restoreCheckoutAttempt(raw) {
   } catch { return undefined }
 }
 
+export function checkoutAttempt(existing, quoteToken, cryptoProvider = globalThis.crypto) {
+  if (existing) return existing
+  if (!quoteToken) return undefined
+  if (typeof cryptoProvider?.randomUUID !== 'function') {
+    throw new Error('To confirm safely, open the store over HTTPS. For testing on this computer, use localhost.')
+  }
+  return { attempt_id: cryptoProvider.randomUUID(), quote_token: quoteToken }
+}
+
 export function readPasswordResetToken(fragment) {
   if (typeof fragment !== 'string' || !fragment.startsWith('#') || fragment.length > 128) return ''
   const params = new URLSearchParams(fragment.slice(1))
