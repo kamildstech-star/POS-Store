@@ -24,14 +24,21 @@ const shownAll = ref(false)
 const isFiltered = computed(() => Boolean(search.value.trim() || category.value))
 const displayed = computed(() => isFiltered.value || shownAll.value ? visible.value : visible.value.slice(0, 6))
 const picks = reactive<Record<number, number>>({})
+const lastAdded = shallowRef<{ id: number; count: number }>()
 function remaining(product: Product) { return Math.max(0, 99 - (quantities.value[product.id] || 0)) }
 function picked(product: Product) { return Math.min(Math.max(1, remaining(product)), picks[product.id] || 1) }
 function step(product: Product, direction: number) {
   picks[product.id] = Math.max(1, Math.min(remaining(product), picked(product) + direction))
 }
-function addPicked(product: Product) {
+function addProduct(product: Product, quantity: number) {
   if (!cartReady.value || !product.available || !remaining(product)) return
-  change(product, picked(product))
+  const before = quantities.value[product.id] || 0
+  change(product, quantity)
+  const added = (quantities.value[product.id] || 0) - before
+  if (added > 0) lastAdded.value = { id: product.id, count: added }
+}
+function addPicked(product: Product) {
+  addProduct(product, picked(product))
   picks[product.id] = 1
 }
 watch([search, category], () => { shownAll.value = false })
@@ -96,10 +103,11 @@ function openProduct(product: Product) {
                 <output :aria-label="'Selected quantity for ' + p.name">{{ picked(p) }}</output>
                 <button type="button" :aria-label="'Increase quantity for ' + p.name" :disabled="!cartReady || picked(p) >= remaining(p)" @click="step(p, 1)">+</button>
               </div>
-              <button class="card-cart" type="button" :disabled="!cartReady || !p.available || !remaining(p)" :aria-label="'Add ' + p.name + ' to cart'" @click="addPicked(p)">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h3l3 12h11l3-9H6m3 9-1 3h12"/><circle cx="10" cy="21" r="1"/><circle cx="18" cy="21" r="1"/></svg>
+              <button v-if="p.available" class="primary card-cart" type="button" :disabled="!cartReady || !remaining(p)" :aria-label="'Add to cart: ' + p.name" @click="addPicked(p)">
+                {{ remaining(p) ? 'Add to cart' : 'Cart limit reached' }}
               </button>
             </div>
+            <p v-if="lastAdded?.id === p.id && quantities[p.id]" class="cart-feedback">{{ lastAdded.count }} added · <NuxtLink class="text-link" to="/cart">View cart</NuxtLink></p>
           </div>
         </article>
       </div>
@@ -121,7 +129,8 @@ function openProduct(product: Product) {
     <template v-if="selected">
       <img v-if="imageAvailable(selected)" class="detail-image" :src="selected.image_url || undefined" @error="hideBrokenImage(selected)" :alt="selected.name">
       <p>{{ selected.description || selected.category }} <span v-if="selected.unit">· {{ selected.unit }}</span></p>
-      <div class="buy"><strong>Rs. {{ formatPrice(selected.price_minor) }}</strong><button class="primary" type="button" :disabled="!cartReady || !selected.available || (quantities[selected.id] || 0) >= 99" @click="change(selected, 1)">{{ selected.available ? 'Add to cart' : 'Out of stock' }}</button></div>
+      <div class="buy"><strong>Rs. {{ formatPrice(selected.price_minor) }}</strong><button class="primary" type="button" :disabled="!cartReady || !selected.available || (quantities[selected.id] || 0) >= 99" @click="addProduct(selected, 1)">{{ selected.available ? 'Add to cart' : 'Out of stock' }}</button></div>
+      <p v-if="lastAdded?.id === selected.id && quantities[selected.id]" class="cart-feedback">{{ lastAdded.count }} added · <NuxtLink class="text-link" to="/cart" @click="dialog?.close()">View cart</NuxtLink></p>
     </template>
   </dialog>
 </main>
