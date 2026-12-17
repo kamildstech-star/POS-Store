@@ -240,3 +240,25 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline-color:#287b49}
 
 .catalog-pages{display:flex;align-items:center;justify-content:center;gap:clamp(12px,3vw,28px);padding-top:22px;flex-wrap:wrap}
 .catalog-pages a{padding-block:10px}
+
+.header-orders{gap:5px;font-size:.86rem;font-weight:650;white-space:nowrap;min-height:44px}
+.header-orders:hover,.header-orders.router-link-active{color:var(--wine)}
+.header-orders svg{width:19px;height:19px}
+.card{position:relative}
+.card>.wishlist-control{position:absolute;inset-block-start:6px;inset-inline-start:6px;z-index:3}
+.wishlist-control{position:relative}
+.wishlist-heart{display:inline-grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:50%;background:white;color:var(--wine);box-shadow:0 1px 6px #10261626}
+.wishlist-heart[aria-pressed=true] svg{fill:currentColor}
+.wishlist-action-error{position:absolute;top:calc(100% + 3px);left:0;width:min(150px,74vw);padding:7px;border-radius:6px;background:#fff;color:#821b34;font-size:.75rem;line-height:1.25;box-shadow:0 2px 8px #151f1630;z-index:1}
+.product-stock-ribbon{position:absolute;z-index:2;top:0;right:0;padding:5px 7px 5px 13px;background:#a51635;color:#fff;font-size:10px;font-weight:800;letter-spacing:.02em;line-height:1.1;white-space:nowrap;pointer-events:none;clip-path:polygon(9px 0,100% 0,100% 100%,0 100%,0 9px)}
+.wishlist-detail-title{display:flex;align-items:flex-start;gap:12px}
+.wishlist-toolbar{display:flex;gap:12px 22px;flex-wrap:wrap;margin-bottom:16px}
+.wishlist-list{margin:0;padding:0;list-style:none}
+.wishlist-list li{display:grid;grid-template-columns:72px minmax(0,1fr) auto;align-items:center;gap:12px;padding-block:12px;border-bottom:1px solid var(--line)}
+.wishlist-list li:last-child{border-bottom:0}
+.wishlist-list .wishlist-unlisted{display:flex;justify-content:space-between;flex-wrap:wrap}
+.wishlist-product-text{overflow-wrap:anywhere}
+.wishlist-product-text h2{font-size:1.06rem}
+.wishlist-product-text h2 a:hover{text-decoration:underline}
+@media(max-width:600px){.header-orders{min-width:32px;justify-content:center}.header-orders span{display:none}.wishlist-list li{grid-template-columns:56px minmax(0,1fr)}.wishlist-list .market-actions{grid-column:2}.wishlist-list .market-thumb{width:56px;height:56px}.wishlist-heart{width:36px;height:36px}}
+@media(forced-colors:active){.product-stock-ribbon{background:CanvasText;color:Canvas;forced-color-adjust:none}}

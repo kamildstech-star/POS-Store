@@ -39,6 +39,7 @@ async function signOut() {
         <aside class="market-panel profile-card">
           <p class="eyebrow">ACCOUNT DETAILS</p><h2>{{ customer?.name }}</h2><p class="muted">{{ customer?.email }}</p>
           <NuxtLink class="primary" to="/my-orders">My Orders</NuxtLink>
+          <NuxtLink class="text-link" to="/wishlist">Wishlist</NuxtLink>
           <button type="button" class="text-link" :disabled="busy" @click="signOut">Sign out</button>
         </aside>
         <section class="market-panel address-card">

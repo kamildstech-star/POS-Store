@@ -68,7 +68,7 @@ async function addToCart() {
       </div>
       <div class="product-page-copy">
         <p class="eyebrow">{{ product.category }}</p>
-        <h1>{{ product.name }}</h1>
+        <div class="wishlist-detail-title"><h1>{{ product.name }}</h1><WishlistButton :product="product" /></div>
         <p v-if="product.unit" class="unit">{{ product.unit }}</p>
         <p v-if="product.description">{{ product.description }}</p>
         <div class="product-page-price">
