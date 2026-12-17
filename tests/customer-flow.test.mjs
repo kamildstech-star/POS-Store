@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { customerDestination, restoreCheckoutAttempt, validOrderReference, readPasswordResetToken } from '../shared/customer-flow.mjs'
+import { checkoutAttempt, customerDestination, restoreCheckoutAttempt, validOrderReference, readPasswordResetToken } from '../shared/customer-flow.mjs'
 
 const id = '11895b86-2ffd-44a5-82a7-f43909a6f601'
 test('customer sign-in only returns to known local customer pages', () => {
@@ -19,4 +19,17 @@ test('password reset reads one lowercase opaque token from the URL fragment only
   const token = 'abc0'.repeat(16)
   assert.equal(readPasswordResetToken('#token=' + token), token)
   for (const value of [undefined, '?token=' + token, '#token=short', '#token=' + token.toUpperCase(), '#token=' + token + '&token=' + token]) assert.equal(readPasswordResetToken(value), '')
+})
+
+
+test('checkout preserves an existing attempt and requires secure UUID generation for a new one', () => {
+  const uuid = '12345678-1234-4234-9234-123456789abc'
+  const existing = { attempt_id: uuid, quote_token: 'original' }
+  assert.equal(checkoutAttempt(existing, 'new quote', null), existing)
+  assert.equal(checkoutAttempt(undefined, undefined, null), undefined)
+  assert.throws(() => checkoutAttempt(undefined, 'current quote', {}), /open the store over HTTPS/)
+  let calls = 0
+  const cryptoProvider = { randomUUID() { assert.equal(this, cryptoProvider); calls++; return uuid } }
+  assert.deepEqual(checkoutAttempt(undefined, 'current quote', cryptoProvider), { attempt_id: uuid, quote_token: 'current quote' })
+  assert.equal(calls, 1)
 })

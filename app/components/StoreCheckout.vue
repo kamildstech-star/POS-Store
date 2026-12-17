@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { restoreCheckoutAttempt, validOrderReference } from '#shared/customer-flow.mjs'
+import { checkoutAttempt, restoreCheckoutAttempt, validOrderReference } from '#shared/customer-flow.mjs'
 import type { DeliveryAddress, Attempt, Customer, Order, Quote } from '~/composables/useMarket'
 const { customer, customerRequest, setCustomer, items, cartReady, error: catalogError, refresh, removeItem, onOrdered, acceptingOrders, fixedZone, deliveryError, deliveryLoading, refreshDelivery } = useMarket()
 const router = useRouter()
@@ -56,7 +56,13 @@ async function place() {
   if (busy.value || !customer.value) return
   const key = storageKey
   const id = customer.value.id
-  const current = attempt.value ?? (quote.value?.quote_token ? { attempt_id: crypto.randomUUID(), quote_token: quote.value.quote_token } : undefined)
+  let current: Attempt | undefined
+  try {
+    current = checkoutAttempt(attempt.value, quote.value?.quote_token)
+  } catch (error) {
+    message.value = error instanceof Error ? error.message : 'Could not prepare your order. Try again over HTTPS.'
+    return
+  }
   if (!current) return
   busy.value = true
   placing.value = true
