@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const storeName = useStorefrontName()
 import { formatPrice } from '#shared/catalog.mjs'
 import { catalogCategoryIllustration } from '#shared/catalog-categories.mjs'
 import { browseInput } from '#shared/catalog-api.mjs'
@@ -135,7 +136,7 @@ function openProduct(product: Product) {
     </section>
     <section id="about-store" class="shell home-story" aria-labelledby="about-title">
       <div class="story-visual" aria-hidden="true"><img :src="imageRoot + 'store-aisle.webp'" alt="" width="510" height="510" loading="lazy"><img :src="imageRoot + 'department-drinks.webp'" alt="" width="510" height="510" loading="lazy"></div>
-      <div class="story-copy"><p class="eyebrow">SUPER STORE · FAISALABAD</p><h2 id="about-title">Our products, from pantry to home</h2><p>Shop pantry staples, cold drinks, toiletries, stationery and household essentials in one order. We use the store’s catalogue for prices and availability.</p><p>Enter your Faisalabad address at checkout, review the delivery charge, and pay cash when your order arrives.</p><div class="hero-actions"><NuxtLink class="primary" to="/delivery">Delivery &amp; Help</NuxtLink><NuxtLink class="text-link" to="/my-orders">Find your orders</NuxtLink></div></div>
+      <div class="story-copy"><p class="eyebrow">{{ storeName }} · Faisalabad</p><h2 id="about-title">Our products, from pantry to home</h2><p>Shop pantry staples, cold drinks, toiletries, stationery and household essentials in one order. We use the store’s catalogue for prices and availability.</p><p>Enter your Faisalabad address at checkout, review the delivery charge, and pay cash when your order arrives.</p><div class="hero-actions"><NuxtLink class="primary" to="/delivery">Delivery &amp; Help</NuxtLink><NuxtLink class="text-link" to="/my-orders">Find your orders</NuxtLink></div></div>
     </section>
   </div>
   <dialog ref="dialog" class="dialog" aria-labelledby="product-dialog-title">
