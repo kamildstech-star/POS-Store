@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const storeName = useStorefrontName()
 import { readPasswordResetToken } from '#shared/customer-flow.mjs'
 const props = defineProps<{ reset?: boolean }>()
 const { customerState, passwordResetEnabled, customerRequest, setCustomer, checkSession } = useMarket()
@@ -52,7 +53,7 @@ async function submit() {
       </aside>
       <section class="auth-panel market-panel">
         <div><p class="eyebrow">ACCOUNT RECOVERY</p><h1>{{ reset ? 'Reset password' : 'Forgot password?' }}</h1>
-          <p class="muted">{{ reset ? 'Choose a new password for your Market Select account.' : 'Enter your customer account email to request a reset link.' }}</p></div>
+          <p class="muted">{{ reset ? 'Choose a new password for your ' + storeName + ' account.' : 'Enter your customer account email to request a reset link.' }}</p></div>
         <p v-if="!mounted || customerState === 'loading'" role="status">Checking password recovery…</p>
         <template v-else-if="complete">
           <p class="notice" role="status">{{ reset ? 'Your password was updated. Sign in with your new password.' : 'If an account exists for that email, a password reset link will be sent. Check your inbox and spam folder.' }}</p>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const storeName = useStorefrontName()
 import { customerDestination } from '#shared/customer-flow.mjs'
 import type { Customer } from '~/composables/useMarket'
 const props = defineProps<{ registration?: boolean }>()
@@ -33,7 +34,7 @@ async function submit() {
       </aside>
       <section class="market-panel auth-panel">
         <div><p class="eyebrow">CUSTOMER ACCOUNT</p><h1>{{ registration ? 'Create your account' : 'Sign in' }}</h1>
-          <p class="muted">{{ registration ? 'A few details and you’re ready to shop.' : 'Welcome back to Market Select.' }}</p></div>
+          <p class="muted">{{ registration ? 'A few details and you’re ready to shop.' : 'Welcome back to ' + storeName + '.' }}</p></div>
         <p v-if="customerState === 'loading'" role="status">Checking your account…</p>
         <template v-else-if="customerState === 'disabled'"><p class="notice">Customer accounts aren’t enabled in this preview.</p><NuxtLink class="text-link" to="/">Continue browsing</NuxtLink></template>
         <template v-else-if="customerState === 'unavailable'"><p class="notice" role="alert">The account service is temporarily unavailable.</p><button class="primary" type="button" @click="checkSession">Try again</button></template>
@@ -48,7 +49,7 @@ async function submit() {
             <NuxtLink v-else class="text-link" to="/forgot-password">Forgot password?</NuxtLink>
             <button class="primary" :disabled="busy">{{ busy ? 'Please wait…' : registration ? 'Sign Up' : 'Sign In' }}</button>
           </form>
-          <p class="muted">{{ registration ? 'Already have an account?' : 'New to Market Select?' }}
+          <p class="muted">{{ registration ? 'Already have an account?' : 'New to ' + storeName + '?' }}
             <NuxtLink class="text-link" :to="{path: registration ? '/sign-in' : '/sign-up', query: {next: nextPage}}">{{ registration ? 'Sign In' : 'Sign Up' }}</NuxtLink>
           </p>
         </template>

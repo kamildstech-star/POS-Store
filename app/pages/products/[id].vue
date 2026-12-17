@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const storeName = useStorefrontName()
 import { formatPrice } from '#shared/catalog.mjs'
 import { productId } from '#shared/product-links.mjs'
 import { productShare } from '#shared/product-share.mjs'
@@ -29,7 +30,7 @@ useSeoMeta({
   ogType: () => share.value ? 'website' : undefined,
   twitterCard: () => share.value ? 'summary_large_image' : undefined,
   title: () => unavailable.value ? 'Product temporarily unavailable' : product.value?.name || 'Product not found',
-  description: () => !unavailable.value && product.value ? product.value.description || `Shop ${product.value.name} at Super Store.` : undefined,
+  description: () => !unavailable.value && product.value ? product.value.description || `Shop ${product.value.name} at ${storeName.value}.` : undefined,
   robots: () => unavailable.value || !product.value ? 'noindex' : undefined,
 })
 

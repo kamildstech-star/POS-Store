@@ -150,8 +150,11 @@ async function place() {
             <p>Phone {{ maskedPhone(quote.address.phone) }}<template v-if="quote.address.delivery_estimate"> · {{ quote.address.delivery_estimate }}</template></p>
             <button class="text-link" type="button" :disabled="busy" @click="editAddress">Edit address</button>
           </section>
-          <p class="total"><span>Delivery fee</span><span>{{ orderMoney(quote.delivery_fee_minor) }}</span></p>
-          <p class="total"><span>{{ quote.ready ? 'Total due on delivery' : 'Estimated total for available items' }}</span><strong>{{ orderMoney(quote.total_minor) }}</strong></p>
+          <dl class="quote-breakdown">
+            <div class="total"><dt>Items subtotal</dt><dd>{{ orderMoney(quote.subtotal_minor) }}</dd></div>
+            <div class="total"><dt>Delivery charge</dt><dd>{{ orderMoney(quote.delivery_fee_minor) }}</dd></div>
+            <div class="total"><dt>{{ quote.ready ? 'Total due on delivery' : 'Estimated total for available items' }}</dt><dd><strong>{{ orderMoney(quote.total_minor) }}</strong></dd></div>
+          </dl>
           <button v-if="quote.ready" class="primary" type="button" :disabled="busy" @click="place">Confirm Cash on Delivery order</button>
           <p v-else class="muted">Reduce the quantity or remove the affected items, then review again.</p>
         </template>
