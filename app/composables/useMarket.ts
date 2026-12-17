@@ -129,6 +129,9 @@ function marketState() {
     } catch {
       if (revision !== identityRevision) return
       customer.value = null
+      checkoutEnabled.value = false
+      passwordResetEnabled.value = false
+      storeAccepting.value = false
       customerState.value = 'unavailable'
     }
   }
