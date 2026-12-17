@@ -1,23 +1,37 @@
 <script setup lang="ts">
-import { filterCatalog, formatPrice } from '#shared/catalog.mjs'
-import { catalogCategoryGroups, catalogCategoryIllustration } from '#shared/catalog-categories.mjs'
+import { formatPrice } from '#shared/catalog.mjs'
+import { catalogCategoryIllustration } from '#shared/catalog-categories.mjs'
+import { browseInput } from '#shared/catalog-api.mjs'
 import { catalogLocation, catalogResultCount } from '#shared/catalog-navigation.mjs'
 import { productPath } from '#shared/product-links.mjs'
 import type { Product } from '~/composables/useMarket'
-const { error, status, refresh, products, quantities, imageAvailable, hideBrokenImage, change, cartReady } = useMarket()
+const { quantities, imageAvailable, hideBrokenImage, change, cartReady } = useMarket()
+const route = useRoute()
+const request = computed(() => browseInput(route.query))
+const { data, error, status, refresh } = await useFetch<{
+  products: Product[]; total: number; pages: number; page: number; categories: { name: string; count: number }[]
+}>('/api/catalog', {
+  key: computed(() => 'catalog-browse:' + JSON.stringify(request.value)),
+  query: request,
+})
 const imageRoot = useRuntimeConfig().app.baseURL.replace(/\/$/, '') + '/images/'
-const categoryGroups = computed<{ name: string; products: Product[] }[]>(() => catalogCategoryGroups(products.value))
-const categories = computed(() => categoryGroups.value.map(item => item.name))
 const { search, requestedCategory, catalogOpen } = useCatalogNavigation()
-const category = computed(() => status.value === 'success' && !categories.value.includes(requestedCategory.value) ? '' : requestedCategory.value)
-const visible = computed(() => filterCatalog(products.value, search.value, category.value))
-const categoryCovers = computed(() => categoryGroups.value.map(group => {
-  const product = group.products.find(p => p.available && imageAvailable(p)) || group.products.find(p => imageAvailable(p))
+const categories = computed(() => data.value?.categories.map(item => item.name) ?? [])
+const category = requestedCategory
+const displayed = computed(() => data.value?.products ?? [])
+const total = computed(() => data.value?.total ?? 0)
+const hasFilters = computed(() => Boolean(search.value || category.value))
+const browsing = computed(() => hasFilters.value || catalogOpen.value || request.value.page > 1)
+const categoryCovers = computed(() => (data.value?.categories ?? []).map(group => {
+  const groupProducts = displayed.value.filter(p => p.category === group.name)
+  const product = groupProducts.find(p => p.available && imageAvailable(p)) || groupProducts.find(p => imageAvailable(p))
   return { ...group, product, src: product?.image_url || imageRoot + catalogCategoryIllustration(group.name) }
 }))
 const pantryCategory = computed(() => categories.value.find(name => ['pantry', 'pantry staples'].includes(name.trim().toLowerCase())) || '')
-const isFiltered = computed(() => Boolean(search.value.trim() || category.value))
-const displayed = computed(() => isFiltered.value || catalogOpen.value ? visible.value : visible.value.slice(0, 6))
+function pageLink(page: number) {
+  const target = catalogLocation({ q: search.value, category: category.value })
+  return { ...target, query: { ...target.query, ...(page > 1 ? { page: String(page) } : {}) } }
+}
 const picks = reactive<Record<number, number>>({})
 const lastAdded = shallowRef<{ id: number; count: number }>()
 function remaining(product: Product) { return Math.max(0, 99 - (quantities.value[product.id] || 0)) }
@@ -63,20 +77,24 @@ function openProduct(product: Product) {
     <section v-if="!error && categoryCovers.length" id="departments" class="shell department-section" aria-labelledby="departments-title">
       <header class="home-section-title"><p class="eyebrow">FIND YOUR EVERYDAY ESSENTIALS</p><h2 id="departments-title">Shop by department</h2></header>
       <div class="department-grid" :data-size="categoryCovers.length">
-        <NuxtLink v-for="item in categoryCovers" :key="item.name" class="department-tile" :aria-current="category === item.name ? 'true' : undefined" :to="catalogLocation({ category: item.name })">
+        <NuxtLink v-for="item in categoryCovers" :key="item.name" class="department-tile" :aria-current="category === item.name ? 'true' : undefined" :to="catalogLocation({ category: item.name })" :prefetch="false">
           <img :src="item.src" :class="{ 'category-product-photo': item.product }" alt="" width="510" height="510" loading="lazy" @error="item.product && hideBrokenImage(item.product)">
-          <span class="department-label"><strong>{{ item.name }}</strong><small>{{ item.products.length }} {{ item.products.length === 1 ? 'product' : 'products' }}</small></span>
+          <span class="department-label"><strong>{{ item.name }}</strong><small>{{ catalogResultCount(item.count) }}</small></span>
         </NuxtLink>
       </div>
     </section>
     <section id="catalog" class="shell catalog" aria-labelledby="catalog-title">
-      <div class="section-title"><div><p class="eyebrow">THE GROCERY AISLE</p><h2 id="catalog-title" tabindex="-1">{{ search.trim() ? 'Search results' : category || 'Check out our products' }}</h2></div><span v-if="!error && status !== 'pending'">{{ catalogResultCount(visible.length) }}</span></div>
+      <div class="section-title"><div><p class="eyebrow">THE GROCERY AISLE</p><h2 id="catalog-title" tabindex="-1">{{ search.trim() ? 'Search results' : category || 'Check out our products' }}</h2></div><span v-if="!error && status !== 'pending'">{{ catalogResultCount(total) }}</span></div>
       <div v-if="categories.length" class="filters" aria-label="Product categories">
-        <NuxtLink v-for="c in ['', ...categories]" :key="c" :aria-current="c === category && !search ? 'true' : undefined" :to="catalogLocation({ category: c })">{{ c || 'All products' }}</NuxtLink>
+        <NuxtLink v-for="c in ['', ...categories]" :key="c" :aria-current="c === category && !search ? 'true' : undefined" :to="catalogLocation({ category: c })" :prefetch="false">{{ c || 'All products' }}</NuxtLink>
       </div>
       <div v-if="error" class="empty" role="alert"><p>Our catalog is temporarily unavailable.</p><button class="primary" type="button" @click="() => refresh()">Try again</button></div>
       <p v-else-if="status === 'pending'" class="empty" role="status">Loading groceries…</p>
-      <div v-else-if="!visible.length" class="empty"><p>{{ products.length ? 'No products match your search.' : 'No products have been published yet.' }}</p><NuxtLink v-if="search || category" class="primary" to="/?all=1#catalog">Clear filters</NuxtLink></div>
+      <div v-else-if="!displayed.length" class="empty">
+        <p>{{ total ? 'There are no products on this page.' : hasFilters ? 'No products match your search.' : 'No products have been published yet.' }}</p>
+        <NuxtLink v-if="total" class="primary" :to="pageLink(1)">First page</NuxtLink>
+        <NuxtLink v-else-if="hasFilters" class="primary" to="/?all=1#catalog">Clear filters</NuxtLink>
+      </div>
       <div v-else class="grid">
         <article v-for="p in displayed" :key="p.id" class="card">
           <button class="photo" type="button" :aria-label="'Quick view: ' + p.name" @click="openProduct(p)">
@@ -100,7 +118,12 @@ function openProduct(product: Product) {
           </div>
         </article>
       </div>
-      <NuxtLink v-if="!isFiltered && displayed.length < visible.length && !error" class="gold all-products" to="/?all=1#catalog">View all products</NuxtLink>
+      <NuxtLink v-if="!browsing && total > displayed.length && !error" class="gold all-products" to="/?all=1#catalog">View all products</NuxtLink>
+      <nav v-else-if="browsing && !error && status === 'success' && displayed.length && (data?.pages || 1) > 1" class="catalog-pages" aria-label="Catalog pages">
+        <NuxtLink v-if="request.page > 1" class="text-link" :to="pageLink(request.page - 1)" :prefetch="false">← Previous</NuxtLink>
+        <span>Page {{ request.page }} of {{ data?.pages }}</span>
+        <NuxtLink v-if="request.page < (data?.pages || 1)" class="text-link" :to="pageLink(request.page + 1)" :prefetch="false">Next →</NuxtLink>
+      </nav>
     </section>
     <section class="pantry-feature" aria-labelledby="pantry-feature-title">
       <div class="shell pantry-layout">

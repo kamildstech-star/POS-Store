@@ -29,10 +29,31 @@ export function customerStatus(err: unknown) {
 }
 
 function marketState() {
-  const { data, error, status, refresh } = useLazyFetch<{ demo: boolean; products: Product[] }>('/api/catalog', { key: 'market-catalog' })
-  const mode = computed(() => data.value ? (data.value.demo ? 'demo' : 'connected') : '')
-  const products = computed(() => data.value?.products ?? [])
   const quantities = ref<Record<number, number>>({})
+  const ids = computed(() => Object.keys(quantities.value).join(','))
+  // The initial, empty lookup tells us the mode without loading the catalog.
+  const { data } = useLazyFetch<{ demo: boolean }>('/api/catalog', { key: 'market-mode', query: { view: 'items' } })
+  const mode = computed(() => data.value ? (data.value.demo ? 'demo' : 'connected') : '')
+  const error = shallowRef<unknown>()
+  const lookedUp = shallowRef<{ ids: string; products: Product[] }>()
+  let lookupVersion = 0
+  const cartLookupReady = computed(() => !ids.value || lookedUp.value?.ids === ids.value)
+  const products = computed(() => cartLookupReady.value ? lookedUp.value?.products ?? [] : [])
+  async function refresh() {
+    const version = ++lookupVersion
+    const requested = ids.value
+    error.value = undefined
+    lookedUp.value = undefined
+    if (!requested) return
+    try {
+      const result = await $fetch<{ ids: string; products: Product[] }>('/api/catalog', { query: { view: 'items', ids: requested } })
+      if (version !== lookupVersion || requested !== ids.value) return
+      if (result.ids !== requested) throw new Error('Unexpected catalog lookup')
+      lookedUp.value = result
+    } catch (err) {
+      if (version === lookupVersion && requested === ids.value) error.value = err
+    }
+  }
   const cartReady = ref(false)
   const cart = computed(() => cartLines(products.value, quantities.value) as (Product & { quantity: number })[])
   const count = computed(() => Object.values(quantities.value).reduce((sum, q) => sum + q, 0))
@@ -178,6 +199,7 @@ function marketState() {
   }
 
   onMounted(() => {
+    watch(ids, refresh, { immediate: true })
     loadCart(mode.value)
     watch(mode, loadCart)
     window.addEventListener('storage', handleCartStorage)
@@ -185,10 +207,11 @@ function marketState() {
     void checkSession()
   })
   onBeforeUnmount(() => {
+    lookupVersion++
     window.removeEventListener('storage', handleCartStorage)
     window.removeEventListener('focus', syncCart)
   })
-  return { data, error, status, refresh, products, quantities, count, cart, items, missingItems, subtotal, cartReady,
+  return { data, error, refresh, cartLookupReady, quantities, count, cart, items, missingItems, subtotal, cartReady,
     announcement, imageAvailable, hideBrokenImage, change, removeItem, syncCart, onOrdered,
     customer, customerState, checkoutEnabled, passwordResetEnabled, acceptingOrders, fixedZone, deliveryZones, deliveryError, deliveryLoading, refreshDelivery, setCustomer, checkSession, customerRequest }
 }
