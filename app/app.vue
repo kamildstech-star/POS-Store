@@ -1,26 +1,24 @@
 <script setup lang="ts">
-const { data, count, search, category, announcement, customerState } = provideMarket()
+import { catalogLocation } from '#shared/catalog-navigation.mjs'
+const { data, count, announcement, customerState } = provideMarket()
 const route = useRoute()
 const router = useRouter()
 useHead({ titleTemplate: title => title ? title + ' | Market Select' : 'Market Select | Super Store' })
 useSeoMeta({
   description: 'Shop groceries and everyday essentials from Super Store.' })
 
-function readSearch() {
-  if (route.path === '/' && typeof route.query.q === 'string') {
-    search.value = route.query.q.slice(0, 100)
-    category.value = ''
-  }
-}
-readSearch()
-watch(() => route.query.q, readSearch)
+const { search } = useCatalogNavigation()
+const searchInput = ref(search.value)
+watch(() => route.fullPath, () => { searchInput.value = search.value })
 
 async function showSearch() {
-  category.value = ''
-  const query = search.value.trim() ? { q: search.value.trim() } : {}
-  if (route.path !== '/') await router.push({ path: '/', query, hash: '#catalog' })
-  await nextTick()
-  document.getElementById('catalog')?.scrollIntoView({ block: 'start' })
+  const target = catalogLocation({ q: searchInput.value })
+  searchInput.value = target.query.q || ''
+  const failure = await router.push(target)
+  // Let Nuxt handle scrolling on new routes; a repeat search should also return to results.
+  if (failure && router.currentRoute.value.fullPath === router.resolve(target).fullPath) {
+    document.getElementById('catalog')?.scrollIntoView({ block: 'start' })
+  }
 }
 </script>
 
@@ -31,11 +29,11 @@ async function showSearch() {
     <NuxtLink class="brand" to="/" aria-label="Super Store home">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h3l3 11h11l3-8H6"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/><path d="M12 9c0-5 3-7 8-7-1 4-3 6-8 7Z"/></svg><span>Super <b>Store</b></span>
     </NuxtLink>
-    <nav class="primary-nav" aria-label="Store navigation"><NuxtLink to="/">Home</NuxtLink><NuxtLink to="/#catalog">Products</NuxtLink><NuxtLink to="/#about-store">About</NuxtLink><NuxtLink to="/delivery">Delivery</NuxtLink></nav>
+    <nav class="primary-nav" aria-label="Store navigation"><NuxtLink to="/">Home</NuxtLink><NuxtLink to="/?all=1#catalog">Products</NuxtLink><NuxtLink to="/#about-store">About</NuxtLink><NuxtLink to="/delivery">Delivery</NuxtLink></nav>
     <form class="search" role="search" @submit.prevent="showSearch">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg>
       <label class="sr" for="grocery-search">Search groceries</label>
-      <input id="grocery-search" v-model="search" type="search" placeholder="Search groceries" maxlength="100" @input="category = ''">
+      <input id="grocery-search" v-model="searchInput" type="search" placeholder="Search groceries" maxlength="100">
     </form>
     <nav class="account" aria-label="Shop shortcuts">
       <span v-if="customerState === 'loading'" class="account-loading" role="status"><span class="sr">Checking sign-in</span></span>
@@ -53,9 +51,9 @@ async function showSearch() {
         </NuxtLink>
         <p>Groceries, household essentials and stationery. Shop online in Faisalabad and pay cash on delivery.</p>
       </section>
-      <nav aria-label="Explore the store"><h2>Explore</h2><NuxtLink to="/">Home</NuxtLink><NuxtLink to="/#departments">Shop by department</NuxtLink><NuxtLink to="/#catalog">All products</NuxtLink><NuxtLink to="/#about-store">About Super Store</NuxtLink></nav>
+      <nav aria-label="Explore the store"><h2>Explore</h2><NuxtLink to="/">Home</NuxtLink><NuxtLink to="/#departments">Shop by department</NuxtLink><NuxtLink to="/?all=1#catalog">All products</NuxtLink><NuxtLink to="/#about-store">About Super Store</NuxtLink></nav>
       <nav aria-label="Customer help"><h2>Customer help</h2><NuxtLink to="/delivery">Delivery &amp; Help</NuxtLink><NuxtLink to="/my-orders">My Orders</NuxtLink><NuxtLink to="/cart">View cart</NuxtLink><p>Faisalabad, Pakistan</p></nav>
-      <section class="footer-invite"><h2>Ready to shop?</h2><p>Check delivery fees, browse today’s catalogue, and build your cart.</p><NuxtLink class="gold" to="/#catalog">Shop groceries</NuxtLink></section>
+      <section class="footer-invite"><h2>Ready to shop?</h2><p>Check delivery fees, browse today’s catalogue, and build your cart.</p><NuxtLink class="gold" to="/?all=1#catalog">Shop groceries</NuxtLink></section>
     </div>
     <div class="footer-bottom"><div class="shell"><span>© {{ new Date().getFullYear() }} Super Store · Market Select</span><span>Cash on Delivery · PKR</span></div></div>
   </footer>

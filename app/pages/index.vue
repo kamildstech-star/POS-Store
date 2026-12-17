@@ -1,28 +1,23 @@
 <script setup lang="ts">
 import { filterCatalog, formatPrice } from '#shared/catalog.mjs'
 import { catalogCategoryGroups, catalogCategoryIllustration } from '#shared/catalog-categories.mjs'
+import { catalogLocation, catalogResultCount } from '#shared/catalog-navigation.mjs'
+import { productPath } from '#shared/product-links.mjs'
 import type { Product } from '~/composables/useMarket'
-const { error, status, refresh, search, category, products, quantities, imageAvailable, hideBrokenImage, change, cartReady } = useMarket()
+const { error, status, refresh, products, quantities, imageAvailable, hideBrokenImage, change, cartReady } = useMarket()
 const imageRoot = useRuntimeConfig().app.baseURL.replace(/\/$/, '') + '/images/'
 const categoryGroups = computed<{ name: string; products: Product[] }[]>(() => catalogCategoryGroups(products.value))
 const categories = computed(() => categoryGroups.value.map(item => item.name))
+const { search, requestedCategory, catalogOpen } = useCatalogNavigation()
+const category = computed(() => status.value === 'success' && !categories.value.includes(requestedCategory.value) ? '' : requestedCategory.value)
 const visible = computed(() => filterCatalog(products.value, search.value, category.value))
-function browseCategory(name: string) {
-  search.value = ''
-  category.value = name
-  nextTick(() => {
-    document.getElementById('catalog-title')?.focus({ preventScroll: true })
-    document.getElementById('catalog')?.scrollIntoView({ block: 'start' })
-  })
-}
 const categoryCovers = computed(() => categoryGroups.value.map(group => {
   const product = group.products.find(p => p.available && imageAvailable(p)) || group.products.find(p => imageAvailable(p))
   return { ...group, product, src: product?.image_url || imageRoot + catalogCategoryIllustration(group.name) }
 }))
 const pantryCategory = computed(() => categories.value.find(name => ['pantry', 'pantry staples'].includes(name.trim().toLowerCase())) || '')
-const shownAll = ref(false)
 const isFiltered = computed(() => Boolean(search.value.trim() || category.value))
-const displayed = computed(() => isFiltered.value || shownAll.value ? visible.value : visible.value.slice(0, 6))
+const displayed = computed(() => isFiltered.value || catalogOpen.value ? visible.value : visible.value.slice(0, 6))
 const picks = reactive<Record<number, number>>({})
 const lastAdded = shallowRef<{ id: number; count: number }>()
 function remaining(product: Product) { return Math.max(0, 99 - (quantities.value[product.id] || 0)) }
@@ -41,10 +36,6 @@ function addPicked(product: Product) {
   addProduct(product, picked(product))
   picks[product.id] = 1
 }
-watch([search, category], () => { shownAll.value = false })
-watch([status, categories], ([catalogStatus, names]) => {
-  if (catalogStatus === 'success' && category.value && !names.includes(category.value)) category.value = ''
-}, { immediate: true })
 const selected = ref<Product>()
 const dialog = ref<HTMLDialogElement>()
 function openProduct(product: Product) {
@@ -61,7 +52,7 @@ function openProduct(product: Product) {
           <p class="eyebrow">YOUR ONLINE GROCERY STORE</p>
           <h1 id="hero-title">Your everyday<br><span>grocery essentials.</span></h1>
           <p>From rice, daal and ghee to cold drinks and home essentials. Shop online and pay cash on delivery.</p>
-          <div class="hero-actions"><a class="gold" href="#catalog">Shop groceries</a><NuxtLink class="text-link" to="/delivery">How delivery works</NuxtLink></div>
+          <div class="hero-actions"><NuxtLink class="gold" to="/?all=1#catalog">Shop groceries</NuxtLink><NuxtLink class="text-link" to="/delivery">How delivery works</NuxtLink></div>
         </div>
         <div class="hero-art"><div class="hero-product-stage"><img :src="imageRoot + 'faisalabad-essentials.webp'" width="1130" height="640" alt="Rice, ghee, lentils, cold drinks, toiletries and household essentials" fetchpriority="high"></div></div>
       </div>
@@ -74,28 +65,28 @@ function openProduct(product: Product) {
     <section v-if="!error && categoryCovers.length" id="departments" class="shell department-section" aria-labelledby="departments-title">
       <header class="home-section-title"><p class="eyebrow">FIND YOUR EVERYDAY ESSENTIALS</p><h2 id="departments-title">Shop by department</h2></header>
       <div class="department-grid" :data-size="categoryCovers.length">
-        <button v-for="item in categoryCovers" :key="item.name" type="button" class="department-tile" :aria-pressed="category === item.name" @click="browseCategory(item.name)">
+        <NuxtLink v-for="item in categoryCovers" :key="item.name" class="department-tile" :aria-current="category === item.name ? 'true' : undefined" :to="catalogLocation({ category: item.name })">
           <img :src="item.src" :class="{ 'category-product-photo': item.product }" alt="" width="510" height="510" loading="lazy" @error="item.product && hideBrokenImage(item.product)">
           <span class="department-label"><strong>{{ item.name }}</strong><small>{{ item.products.length }} {{ item.products.length === 1 ? 'product' : 'products' }}</small></span>
-        </button>
+        </NuxtLink>
       </div>
     </section>
     <section id="catalog" class="shell catalog" aria-labelledby="catalog-title">
-      <div class="section-title"><div><p class="eyebrow">THE GROCERY AISLE</p><h2 id="catalog-title" tabindex="-1">{{ search.trim() ? 'Search results' : category || 'Check out our products' }}</h2></div><span v-if="!error && status !== 'pending'">{{ visible.length }} products</span></div>
+      <div class="section-title"><div><p class="eyebrow">THE GROCERY AISLE</p><h2 id="catalog-title" tabindex="-1">{{ search.trim() ? 'Search results' : category || 'Check out our products' }}</h2></div><span v-if="!error && status !== 'pending'">{{ catalogResultCount(visible.length) }}</span></div>
       <div v-if="categories.length" class="filters" aria-label="Product categories">
-        <button v-for="c in ['', ...categories]" :key="c" type="button" :aria-pressed="c === category" @click="category = c">{{ c || 'All products' }}</button>
+        <NuxtLink v-for="c in ['', ...categories]" :key="c" :aria-current="c === category && !search ? 'true' : undefined" :to="catalogLocation({ category: c })">{{ c || 'All products' }}</NuxtLink>
       </div>
       <div v-if="error" class="empty" role="alert"><p>Our catalog is temporarily unavailable.</p><button class="primary" type="button" @click="() => refresh()">Try again</button></div>
       <p v-else-if="status === 'pending'" class="empty" role="status">Loading groceries…</p>
-      <div v-else-if="!visible.length" class="empty"><p>{{ products.length ? 'No products match your search.' : 'No products have been published yet.' }}</p><button v-if="search || category" class="primary" type="button" @click="search = ''; category = ''">Clear filters</button></div>
+      <div v-else-if="!visible.length" class="empty"><p>{{ products.length ? 'No products match your search.' : 'No products have been published yet.' }}</p><NuxtLink v-if="search || category" class="primary" to="/?all=1#catalog">Clear filters</NuxtLink></div>
       <div v-else class="grid">
         <article v-for="p in displayed" :key="p.id" class="card">
-          <button class="photo" type="button" :aria-label="'View ' + p.name" @click="openProduct(p)">
+          <button class="photo" type="button" :aria-label="'Quick view: ' + p.name" @click="openProduct(p)">
             <img v-if="imageAvailable(p)" :src="p.image_url || undefined" @error="hideBrokenImage(p)" alt="" width="310" height="238" loading="lazy">
             <span v-else class="placeholder" aria-hidden="true">MS</span>
           </button>
           <div class="card-copy">
-            <div class="card-meta"><h3><button type="button" @click="openProduct(p)">{{ p.name }}</button></h3><strong>Rs. {{ formatPrice(p.price_minor) }}</strong></div>
+            <div class="card-meta"><h3><NuxtLink :to="productPath(p.id)" :prefetch="false">{{ p.name }}</NuxtLink></h3><strong>Rs. {{ formatPrice(p.price_minor) }}</strong></div>
             <div class="card-meta"><p class="unit">{{ p.unit || p.category }}</p><span class="availability" :class="{ depleted: !p.available }">{{ p.available ? 'In stock' : 'Out of stock' }}</span></div>
             <div class="card-actions">
               <div v-if="p.available" class="product-stepper" role="group" :aria-label="p.name + ' quantity'">
@@ -111,11 +102,11 @@ function openProduct(product: Product) {
           </div>
         </article>
       </div>
-      <button v-if="!isFiltered && displayed.length < visible.length && !error" class="gold all-products" type="button" @click="shownAll = true">View all products</button>
+      <NuxtLink v-if="!isFiltered && displayed.length < visible.length && !error" class="gold all-products" to="/?all=1#catalog">View all products</NuxtLink>
     </section>
     <section class="pantry-feature" aria-labelledby="pantry-feature-title">
       <div class="shell pantry-layout">
-        <div><p class="eyebrow">STOCK UP ON THE BASICS</p><h2 id="pantry-feature-title">Good meals start in the pantry.</h2><p>Pick up rice, daal, sugar and ghee for the recipes you come back to every week.</p><button class="gold" type="button" @click="browseCategory(pantryCategory)">{{ pantryCategory ? 'Shop pantry staples' : 'Shop groceries' }}</button></div>
+        <div><p class="eyebrow">STOCK UP ON THE BASICS</p><h2 id="pantry-feature-title">Good meals start in the pantry.</h2><p>Pick up rice, daal, sugar and ghee for the recipes you come back to every week.</p><NuxtLink class="gold" :to="catalogLocation({ category: pantryCategory })">{{ pantryCategory ? 'Shop pantry staples' : 'Shop groceries' }}</NuxtLink></div>
         <div class="feature-visual" aria-hidden="true"><img :src="imageRoot + 'department-pantry.webp'" alt="" width="510" height="510" loading="lazy"><img :src="imageRoot + 'faisalabad-essentials.webp'" alt="" width="1130" height="640" loading="lazy"></div>
       </div>
     </section>
@@ -130,6 +121,7 @@ function openProduct(product: Product) {
       <img v-if="imageAvailable(selected)" class="detail-image" :src="selected.image_url || undefined" @error="hideBrokenImage(selected)" :alt="selected.name">
       <p>{{ selected.description || selected.category }} <span v-if="selected.unit">· {{ selected.unit }}</span></p>
       <div class="buy"><strong>Rs. {{ formatPrice(selected.price_minor) }}</strong><button class="primary" type="button" :disabled="!cartReady || !selected.available || (quantities[selected.id] || 0) >= 99" @click="addProduct(selected, 1)">{{ selected.available ? 'Add to cart' : 'Out of stock' }}</button></div>
+      <NuxtLink class="text-link product-dialog-link" :to="productPath(selected.id)" @click="dialog?.close()">View product page</NuxtLink>
       <p v-if="lastAdded?.id === selected.id && quantities[selected.id]" class="cart-feedback">{{ lastAdded.count }} added · <NuxtLink class="text-link" to="/cart" @click="dialog?.close()">View cart</NuxtLink></p>
     </template>
   </dialog>

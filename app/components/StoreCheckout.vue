@@ -93,7 +93,7 @@ async function place() {
     </div>
     <div v-else-if="catalogError" class="market-panel gate-panel"><p role="alert">Could not check your cart against the catalog.</p><button class="primary" type="button" @click="() => refresh()">Try again</button></div>
     <p v-else-if="!cartReady" class="market-panel" role="status">Loading your cart…</p>
-    <div v-else-if="!items.length" class="market-panel gate-panel"><h2>Your cart is empty</h2><NuxtLink class="primary" to="/#catalog">Shop groceries</NuxtLink></div>
+    <div v-else-if="!items.length" class="market-panel gate-panel"><h2>Your cart is empty</h2><NuxtLink class="primary" to="/?all=1#catalog">Shop groceries</NuxtLink></div>
     <div v-else-if="!acceptingOrders" class="market-panel gate-panel">
       <h2>{{ deliveryError ? 'Could not check delivery' : deliveryLoading ? 'Checking Faisalabad delivery' : fixedZone ? 'New orders are paused' : 'Faisalabad delivery is unavailable' }}</h2>
       <p>Your cart is saved. You can still see your existing orders.</p>

@@ -30,8 +30,6 @@ export function customerStatus(err: unknown) {
 function marketState() {
   const { data, error, status, refresh } = useLazyFetch<{ demo: boolean; products: Product[] }>('/api/catalog', { key: 'market-catalog' })
   const mode = computed(() => data.value ? (data.value.demo ? 'demo' : 'connected') : '')
-  const search = ref('')
-  const category = ref('')
   const products = computed(() => data.value?.products ?? [])
   const quantities = ref<Record<number, number>>({})
   const cartReady = ref(false)
@@ -149,7 +147,7 @@ function marketState() {
     watch(mode, loadCart)
     void checkSession()
   })
-  return { data, error, status, refresh, search, category, products, quantities, count, cart, items, missingItems, subtotal, cartReady,
+  return { data, error, status, refresh, products, quantities, count, cart, items, missingItems, subtotal, cartReady,
     announcement, imageAvailable, hideBrokenImage, change, removeItem, onOrdered,
     customer, customerState, checkoutEnabled, passwordResetEnabled, acceptingOrders, fixedZone, deliveryZones, deliveryError, deliveryLoading, refreshDelivery, setCustomer, checkSession, customerRequest }
 }
