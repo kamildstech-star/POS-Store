@@ -165,6 +165,7 @@ async function place() {
             <button v-if="item.quantity > 1" class="text-link" type="button" :disabled="busy"
               :aria-label="'Reduce quantity for ' + item.name" @click="decrease(item)">−1</button>
           </li></ul>
+          <p v-if="fixedZone" class="total"><span>Estimated delivery charge</span><strong>{{ orderMoney(fixedZone.fee_minor) }}</strong></p>
         </template>
       </aside>
     </div>
