@@ -1,5 +1,6 @@
 import { inject, provide, type InjectionKey } from 'vue'
 import { cartLines, sanitizeCart, updateCart } from '#shared/catalog.mjs'
+import { fixedFaisalabadZone } from '#shared/faisalabad-delivery.mjs'
 
 export type Product = { id: number; name: string; category: string; unit: string; description: string; price_minor: number; image_url: string | null; available: boolean }
 export type DeliveryAddress = { recipient: string; phone: string; address_line: string; zone_id: number }
@@ -84,20 +85,22 @@ function marketState() {
   const customerState = ref<CustomerState>('loading')
   const checkoutEnabled = ref(false)
   const passwordResetEnabled = ref(false)
-  const acceptingOrders = ref(false)
+  const storeAccepting = ref(false)
   const deliveryZones = shallowRef<DeliveryZone[]>([])
+  const fixedZone = computed<DeliveryZone | undefined>(() => fixedFaisalabadZone(deliveryZones.value))
+  const acceptingOrders = computed(() => storeAccepting.value && Boolean(fixedZone.value) && !deliveryError.value)
   const deliveryError = ref(false)
   const deliveryLoading = ref(false)
   function applyDelivery(config: CheckoutConfig) {
     deliveryZones.value = Array.isArray(config.delivery_zones) ? config.delivery_zones : []
-    acceptingOrders.value = config.accepting_orders === true && deliveryZones.value.length > 0
+    storeAccepting.value = config.accepting_orders === true
   }
   async function refreshDelivery() {
     if (deliveryLoading.value) return
     deliveryLoading.value = true
     deliveryError.value = false
     try { applyDelivery(await $fetch<CheckoutConfig>('/api/customer/status')) }
-    catch { acceptingOrders.value = false; deliveryError.value = true }
+    catch { storeAccepting.value = false; deliveryError.value = true }
     finally { deliveryLoading.value = false }
   }
   let identityRevision = 0
@@ -145,7 +148,7 @@ function marketState() {
   })
   return { data, error, status, refresh, search, category, products, quantities, count, cart, items, missingItems, subtotal, cartReady,
     announcement, imageAvailable, hideBrokenImage, change, removeItem, onOrdered,
-    customer, customerState, checkoutEnabled, passwordResetEnabled, acceptingOrders, deliveryZones, deliveryError, deliveryLoading, refreshDelivery, setCustomer, checkSession, customerRequest }
+    customer, customerState, checkoutEnabled, passwordResetEnabled, acceptingOrders, fixedZone, deliveryZones, deliveryError, deliveryLoading, refreshDelivery, setCustomer, checkSession, customerRequest }
 }
 
 const marketKey: InjectionKey<ReturnType<typeof marketState>> = Symbol('Market Select')

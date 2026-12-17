@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { restoreCheckoutAttempt, validOrderReference } from '#shared/customer-flow.mjs'
 import type { DeliveryAddress, Attempt, Customer, Order, Quote } from '~/composables/useMarket'
-const { customer, customerRequest, setCustomer, items, cartReady, error: catalogError, refresh, removeItem, onOrdered, acceptingOrders, deliveryError, deliveryLoading, refreshDelivery } = useMarket()
+const { customer, customerRequest, setCustomer, items, cartReady, error: catalogError, refresh, removeItem, onOrdered, acceptingOrders, fixedZone, deliveryError, deliveryLoading, refreshDelivery } = useMarket()
 const router = useRouter()
 const addressSection = ref<HTMLElement>()
 function editAddress() {
@@ -28,6 +28,7 @@ function loadAttempt() {
 }
 onMounted(() => { void refreshDelivery(); loadAttempt(); watch(() => customer.value?.id, loadAttempt) })
 watch(items, () => { if (!attempt.value) quote.value = undefined })
+watch(() => fixedZone.value?.id, () => { if (!attempt.value) quote.value = undefined })
 onBeforeRouteLeave(() => !placing.value)
 
 function saveAttempt(key: string, value?: Attempt) {
@@ -88,14 +89,14 @@ async function place() {
     <p v-else-if="!cartReady" class="market-panel" role="status">Loading your cart…</p>
     <div v-else-if="!items.length" class="market-panel gate-panel"><h2>Your cart is empty</h2><NuxtLink class="primary" to="/#catalog">Shop groceries</NuxtLink></div>
     <div v-else-if="!acceptingOrders" class="market-panel gate-panel">
-      <h2>{{ deliveryError ? 'Could not check delivery' : 'New orders are paused' }}</h2>
+      <h2>{{ deliveryError ? 'Could not check delivery' : deliveryLoading ? 'Checking Faisalabad delivery' : fixedZone ? 'New orders are paused' : 'Faisalabad delivery is unavailable' }}</h2>
       <p>Your cart is saved. You can still see your existing orders.</p>
       <div class="market-actions"><NuxtLink class="primary" to="/my-orders">My Orders</NuxtLink>
         <button class="text-link" type="button" :disabled="deliveryLoading" @click="refreshDelivery">Check availability</button></div>
     </div>
     <div v-else class="market-columns checkout-columns">
       <section ref="addressSection" class="market-panel address-card"><h2>Delivery address</h2>
-        <DeliveryAddressForm :busy="busy" submit-label="Review COD total" @save="review" @edit="quote = undefined" />
+        <DeliveryAddressForm fixed-city :busy="busy" submit-label="Review COD total" @save="review" @edit="quote = undefined" />
       </section>
       <aside class="market-panel market-summary checkout-review" aria-label="Review your order">
         <h2>Order review</h2>
@@ -111,7 +112,7 @@ async function place() {
           <section class="quoted-address" aria-label="Confirmed delivery destination">
             <h3>Deliver to</h3>
             <strong>{{ quote.address.recipient }}</strong>
-            <p>{{ quote.address.address_line }}<br>{{ quote.address.area }}, {{ quote.address.city }}</p>
+            <p>{{ quote.address.address_line }}<br>{{ quote.address.city }}</p>
             <p>Phone {{ maskedPhone(quote.address.phone) }}<template v-if="quote.address.delivery_estimate"> · {{ quote.address.delivery_estimate }}</template></p>
             <button class="text-link" type="button" :disabled="busy" @click="editAddress">Edit address</button>
           </section>

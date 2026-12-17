@@ -1,9 +1,43 @@
 <script setup lang="ts">
 import { filterCatalog, formatPrice } from '#shared/catalog.mjs'
+import { catalogCategoryGroups, catalogCategoryIllustration } from '#shared/catalog-categories.mjs'
 import type { Product } from '~/composables/useMarket'
 const { error, status, refresh, search, category, products, quantities, imageAvailable, hideBrokenImage, change, cartReady } = useMarket()
-const categories = computed(() => [...new Set(products.value.map(p => p.category))])
+const imageRoot = useRuntimeConfig().app.baseURL.replace(/\/$/, '') + '/images/'
+const categoryGroups = computed<{ name: string; products: Product[] }[]>(() => catalogCategoryGroups(products.value))
+const categories = computed(() => categoryGroups.value.map(item => item.name))
 const visible = computed(() => filterCatalog(products.value, search.value, category.value))
+function browseCategory(name: string) {
+  search.value = ''
+  category.value = name
+  nextTick(() => {
+    document.getElementById('catalog-title')?.focus({ preventScroll: true })
+    document.getElementById('catalog')?.scrollIntoView({ block: 'start' })
+  })
+}
+const categoryCovers = computed(() => categoryGroups.value.map(group => {
+  const product = group.products.find(p => p.available && imageAvailable(p)) || group.products.find(p => imageAvailable(p))
+  return { ...group, product, src: product?.image_url || imageRoot + catalogCategoryIllustration(group.name) }
+}))
+const pantryCategory = computed(() => categories.value.find(name => ['pantry', 'pantry staples'].includes(name.trim().toLowerCase())) || '')
+const shownAll = ref(false)
+const isFiltered = computed(() => Boolean(search.value.trim() || category.value))
+const displayed = computed(() => isFiltered.value || shownAll.value ? visible.value : visible.value.slice(0, 6))
+const picks = reactive<Record<number, number>>({})
+function remaining(product: Product) { return Math.max(0, 99 - (quantities.value[product.id] || 0)) }
+function picked(product: Product) { return Math.min(Math.max(1, remaining(product)), picks[product.id] || 1) }
+function step(product: Product, direction: number) {
+  picks[product.id] = Math.max(1, Math.min(remaining(product), picked(product) + direction))
+}
+function addPicked(product: Product) {
+  if (!cartReady.value || !product.available || !remaining(product)) return
+  change(product, picked(product))
+  picks[product.id] = 1
+}
+watch([search, category], () => { shownAll.value = false })
+watch([status, categories], ([catalogStatus, names]) => {
+  if (catalogStatus === 'success' && category.value && !names.includes(category.value)) category.value = ''
+}, { immediate: true })
 const selected = ref<Product>()
 const dialog = ref<HTMLDialogElement>()
 function openProduct(product: Product) {
@@ -15,10 +49,32 @@ function openProduct(product: Product) {
   <main>
   <div>
     <section class="hero" aria-labelledby="hero-title">
-      <div class="shell hero-inner"><div class="hero-copy"><p class="eyebrow">MARKET SELECT</p><h1 id="hero-title">Good food,<br>every day.</h1><p>Fresh groceries, pantry essentials and more, delivered to your door.</p><a class="gold" href="#catalog">Shop groceries</a></div></div>
+      <div class="shell hero-inner">
+        <div class="hero-copy">
+          <p class="eyebrow">YOUR ONLINE GROCERY STORE</p>
+          <h1 id="hero-title">Your everyday<br><span>grocery essentials.</span></h1>
+          <p>From rice, daal and ghee to cold drinks and home essentials. Shop online and pay cash on delivery.</p>
+          <div class="hero-actions"><a class="gold" href="#catalog">Shop groceries</a><NuxtLink class="text-link" to="/delivery">How delivery works</NuxtLink></div>
+        </div>
+        <div class="hero-art"><div class="hero-product-stage"><img :src="imageRoot + 'faisalabad-essentials.webp'" width="1130" height="640" alt="Rice, ghee, lentils, cold drinks, toiletries and household essentials" fetchpriority="high"></div></div>
+      </div>
+    </section>
+    <section class="shell service-strip" aria-label="Shopping and delivery">
+      <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h13v12H2zM15 9h4l3 4v4h-7M6 17v.5a2 2 0 1 0 4 0V17m7 0v.5a2 2 0 1 0 4 0V17"/></svg><p><strong>Faisalabad delivery</strong><small>Check the fee before ordering</small></p></div>
+      <div><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18m-5 5h2"/></svg><p><strong>Cash on delivery</strong><small>Pay when your order arrives</small></p></div>
+      <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18C3 8 11 3 20 4c1 10-4 17-14 16M4 21l11-11"/></svg><p><strong>Everyday groceries</strong><small>Browse the categories or search by name</small></p></div>
+    </section>
+    <section v-if="!error && categoryCovers.length" id="departments" class="shell department-section" aria-labelledby="departments-title">
+      <header class="home-section-title"><p class="eyebrow">FIND YOUR EVERYDAY ESSENTIALS</p><h2 id="departments-title">Shop by department</h2></header>
+      <div class="department-grid" :data-size="categoryCovers.length">
+        <button v-for="item in categoryCovers" :key="item.name" type="button" class="department-tile" :aria-pressed="category === item.name" @click="browseCategory(item.name)">
+          <img :src="item.src" :class="{ 'category-product-photo': item.product }" alt="" width="510" height="510" loading="lazy" @error="item.product && hideBrokenImage(item.product)">
+          <span class="department-label"><strong>{{ item.name }}</strong><small>{{ item.products.length }} {{ item.products.length === 1 ? 'product' : 'products' }}</small></span>
+        </button>
+      </div>
     </section>
     <section id="catalog" class="shell catalog" aria-labelledby="catalog-title">
-      <div class="section-title"><div><p class="eyebrow">THE GROCERY AISLE</p><h2 id="catalog-title">{{ search.trim() ? 'Search results' : 'Shop groceries' }}</h2></div><span v-if="!error && status !== 'pending'">{{ visible.length }} products</span></div>
+      <div class="section-title"><div><p class="eyebrow">THE GROCERY AISLE</p><h2 id="catalog-title" tabindex="-1">{{ search.trim() ? 'Search results' : category || 'Check out our products' }}</h2></div><span v-if="!error && status !== 'pending'">{{ visible.length }} products</span></div>
       <div v-if="categories.length" class="filters" aria-label="Product categories">
         <button v-for="c in ['', ...categories]" :key="c" type="button" :aria-pressed="c === category" @click="category = c">{{ c || 'All products' }}</button>
       </div>
@@ -26,15 +82,38 @@ function openProduct(product: Product) {
       <p v-else-if="status === 'pending'" class="empty" role="status">Loading groceries…</p>
       <div v-else-if="!visible.length" class="empty"><p>{{ products.length ? 'No products match your search.' : 'No products have been published yet.' }}</p><button v-if="search || category" class="primary" type="button" @click="search = ''; category = ''">Clear filters</button></div>
       <div v-else class="grid">
-        <article v-for="p in visible" :key="p.id" class="card">
+        <article v-for="p in displayed" :key="p.id" class="card">
           <button class="photo" type="button" :aria-label="'View ' + p.name" @click="openProduct(p)">
             <img v-if="imageAvailable(p)" :src="p.image_url || undefined" @error="hideBrokenImage(p)" alt="" width="310" height="238" loading="lazy">
             <span v-else class="placeholder" aria-hidden="true">MS</span>
-            <span v-if="!p.available" class="stock">Out of stock</span>
           </button>
-          <div class="card-copy"><p class="unit">{{ p.unit || p.category }}</p><h3><button type="button" @click="openProduct(p)">{{ p.name }}</button></h3><div class="buy"><strong>Rs. {{ formatPrice(p.price_minor) }}</strong><button class="primary add" type="button" :disabled="!cartReady || !p.available || (quantities[p.id] || 0) >= 99" :aria-label="'Add ' + p.name + ' to cart'" @click="change(p, 1)">+ Add to cart</button></div></div>
+          <div class="card-copy">
+            <div class="card-meta"><h3><button type="button" @click="openProduct(p)">{{ p.name }}</button></h3><strong>Rs. {{ formatPrice(p.price_minor) }}</strong></div>
+            <div class="card-meta"><p class="unit">{{ p.unit || p.category }}</p><span class="availability" :class="{ depleted: !p.available }">{{ p.available ? 'In stock' : 'Out of stock' }}</span></div>
+            <div class="card-actions">
+              <div v-if="p.available" class="product-stepper" role="group" :aria-label="p.name + ' quantity'">
+                <button type="button" :aria-label="'Decrease quantity for ' + p.name" :disabled="!cartReady || picked(p) <= 1" @click="step(p, -1)">−</button>
+                <output :aria-label="'Selected quantity for ' + p.name">{{ picked(p) }}</output>
+                <button type="button" :aria-label="'Increase quantity for ' + p.name" :disabled="!cartReady || picked(p) >= remaining(p)" @click="step(p, 1)">+</button>
+              </div>
+              <button class="card-cart" type="button" :disabled="!cartReady || !p.available || !remaining(p)" :aria-label="'Add ' + p.name + ' to cart'" @click="addPicked(p)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h3l3 12h11l3-9H6m3 9-1 3h12"/><circle cx="10" cy="21" r="1"/><circle cx="18" cy="21" r="1"/></svg>
+              </button>
+            </div>
+          </div>
         </article>
       </div>
+      <button v-if="!isFiltered && displayed.length < visible.length && !error" class="gold all-products" type="button" @click="shownAll = true">View all products</button>
+    </section>
+    <section class="pantry-feature" aria-labelledby="pantry-feature-title">
+      <div class="shell pantry-layout">
+        <div><p class="eyebrow">STOCK UP ON THE BASICS</p><h2 id="pantry-feature-title">Good meals start in the pantry.</h2><p>Pick up rice, daal, sugar and ghee for the recipes you come back to every week.</p><button class="gold" type="button" @click="browseCategory(pantryCategory)">{{ pantryCategory ? 'Shop pantry staples' : 'Shop groceries' }}</button></div>
+        <div class="feature-visual" aria-hidden="true"><img :src="imageRoot + 'department-pantry.webp'" alt="" width="510" height="510" loading="lazy"><img :src="imageRoot + 'faisalabad-essentials.webp'" alt="" width="1130" height="640" loading="lazy"></div>
+      </div>
+    </section>
+    <section id="about-store" class="shell home-story" aria-labelledby="about-title">
+      <div class="story-visual" aria-hidden="true"><img :src="imageRoot + 'store-aisle.webp'" alt="" width="510" height="510" loading="lazy"><img :src="imageRoot + 'department-drinks.webp'" alt="" width="510" height="510" loading="lazy"></div>
+      <div class="story-copy"><p class="eyebrow">SUPER STORE · FAISALABAD</p><h2 id="about-title">Our products, from pantry to home</h2><p>Shop pantry staples, cold drinks, toiletries, stationery and household essentials in one order. We use the store’s catalogue for prices and availability.</p><p>Enter your Faisalabad address at checkout, review the delivery charge, and pay cash when your order arrives.</p><div class="hero-actions"><NuxtLink class="primary" to="/delivery">Delivery &amp; Help</NuxtLink><NuxtLink class="text-link" to="/my-orders">Find your orders</NuxtLink></div></div>
     </section>
   </div>
   <dialog ref="dialog" class="dialog" aria-labelledby="product-dialog-title">
