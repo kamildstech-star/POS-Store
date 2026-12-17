@@ -98,3 +98,7 @@ unconfigured phone number, newsletter signup or social account is shown.
 ### Product links and share previews
 
 Set `NUXT_PUBLIC_STORE_ORIGIN=https://<your-public-store-domain>` to the storefront's public HTTPS origin (not the Laravel API). Product pages use that origin for their canonical URL and for the title, description, and product-photo preview. If no published photo is available, the store banner is used. Local-only URLs are not reachable by WhatsApp's preview service; verify previews only after the intended site is public. Leave this variable empty for local testing that doesn't need share metadata.
+
+### Catalog search and pages
+
+Update the Laravel backend first. This storefront uses `GET /api/store/catalog?view=browse` for submitted name searches and category filters (six products on the homepage preview, 24 per catalog page, with URL-based navigation), and `?view=items&ids=...` for product details and the current cart only. The legacy no-view response remains available for older storefronts. Demo and connected modes stay separate. No migration is required for these new reads.

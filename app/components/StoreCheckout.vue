@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { checkoutAttempt, restoreCheckoutAttempt, validOrderReference } from '#shared/customer-flow.mjs'
 import type { DeliveryAddress, Attempt, Customer, Order, Quote } from '~/composables/useMarket'
-const { customer, customerRequest, setCustomer, items, cartReady, error: catalogError, refresh, removeItem, change, syncCart, onOrdered, acceptingOrders, fixedZone, deliveryError, deliveryLoading, refreshDelivery } = useMarket()
+const { customer, customerRequest, setCustomer, items, cartReady, cartLookupReady, error: catalogError, refresh, removeItem, change, syncCart, onOrdered, acceptingOrders, fixedZone, deliveryError, deliveryLoading, refreshDelivery } = useMarket()
 const router = useRouter()
 const addressSection = ref<HTMLElement>()
 function editAddress() {
@@ -47,7 +47,7 @@ function saveAttempt(key: string, value?: Attempt) {
 }
 async function review(address: DeliveryAddress) {
   syncCart()
-  if (busy.value || !acceptingOrders.value || !cartReady.value || !items.value.length || !customer.value || attempt.value) return
+  if (busy.value || !acceptingOrders.value || !cartReady.value || !cartLookupReady.value || !items.value.length || !customer.value || attempt.value) return
   const id = customer.value.id
   const lines = quoteItems()
   const fingerprint = JSON.stringify(lines)
@@ -71,7 +71,7 @@ async function place() {
   if (busy.value || !customer.value) return
   if (!attempt.value) {
     syncCart()
-    if (reviewedCart !== cartFingerprint()) {
+    if (!cartLookupReady.value || reviewedCart !== cartFingerprint()) {
       quote.value = undefined
       message.value = 'Your cart changed. Review your COD total again.'
       return
@@ -115,7 +115,7 @@ async function place() {
       <button class="primary" type="button" :disabled="busy" @click="place">Check or retry original order</button>
     </div>
     <div v-else-if="catalogError" class="market-panel gate-panel"><p role="alert">Could not check your cart against the catalog.</p><button class="primary" type="button" @click="() => refresh()">Try again</button></div>
-    <p v-else-if="!cartReady" class="market-panel" role="status">Loading your cart…</p>
+    <p v-else-if="!cartReady || (items.length && !cartLookupReady)" class="market-panel" role="status">Loading your cart…</p>
     <div v-else-if="!items.length" class="market-panel gate-panel"><h2>Your cart is empty</h2><NuxtLink class="primary" to="/?all=1#catalog">Shop groceries</NuxtLink></div>
     <div v-else-if="!acceptingOrders" class="market-panel gate-panel">
       <h2>{{ deliveryError ? 'Could not check delivery' : deliveryLoading ? 'Checking Faisalabad delivery' : fixedZone ? 'New orders are paused' : 'Faisalabad delivery is unavailable' }}</h2>

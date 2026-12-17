@@ -7,14 +7,13 @@ definePageMeta({ key: route => route.path })
 const route = useRoute()
 const config = useRuntimeConfig()
 const id = productId(route.params.id)
-const { status, products, error, refresh, quantities, cartReady, change, imageAvailable, hideBrokenImage } = useMarket()
+const { quantities, cartReady, change, imageAvailable, hideBrokenImage } = useMarket()
 const event = useRequestEvent()
-
-// Reuse the same (sanitized) catalog the cart uses, including its in-flight fetch on
-// a direct request. Wait for it before deciding that the product does not exist.
-if (id !== null && status.value !== 'success') await refresh({ dedupe: 'defer' })
-
-const product = computed(() => products.value.find(p => p.id === id))
+// A product link loads only that product, not the browsing page or cart.
+const { data, error, status, refresh } = await useFetch<{ products: Product[] }>('/api/catalog', {
+  key: 'product-details:' + id, query: { view: 'items', ids: id === null ? '' : String(id) }, immediate: id !== null,
+})
+const product = computed(() => data.value?.products.find(p => p.id === id))
 const unavailable = computed(() => id !== null && Boolean(error.value))
 if (event && unavailable.value) setResponseStatus(event, 503)
 else if (event && !product.value) setResponseStatus(event, 404)

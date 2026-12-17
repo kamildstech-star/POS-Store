@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { formatPrice } from '#shared/catalog.mjs'
-const { cart, cartReady, items, count, subtotal, missingItems, checkoutEnabled, acceptingOrders, customerState, error, refresh,
+const { cart, cartReady, cartLookupReady, items, count, subtotal, missingItems, checkoutEnabled, acceptingOrders, customerState, error, refresh,
   imageAvailable, hideBrokenImage, change, removeItem } = useMarket()
 useSeoMeta({ title: 'Cart', robots: 'noindex' })
 </script>
@@ -9,7 +9,7 @@ useSeoMeta({ title: 'Cart', robots: 'noindex' })
     <NuxtLink class="text-link market-back" to="/?all=1#catalog">← Continue shopping</NuxtLink>
     <header class="market-title"><p class="eyebrow">YOUR BASKET</p><h1>Your cart</h1><p v-if="cartReady" class="muted">{{ count }} {{ count === 1 ? 'item' : 'items' }}</p></header>
     <div v-if="error" class="market-panel gate-panel" role="alert"><p>Could not check the catalog. Your saved cart hasn’t changed.</p><button type="button" class="primary" @click="() => refresh()">Try again</button></div>
-    <p v-else-if="!cartReady" class="market-panel" role="status">Loading your cart…</p>
+    <p v-else-if="!cartReady || (items.length && !cartLookupReady)" class="market-panel" role="status">Loading your cart…</p>
     <div v-else-if="!items.length" class="market-panel gate-panel"><h2>Your cart is empty</h2><p>Browse groceries and add the items you’d like to order.</p><NuxtLink class="primary" to="/?all=1#catalog">Shop groceries</NuxtLink></div>
     <div v-else class="market-columns">
       <section class="market-panel" aria-label="Cart items">
