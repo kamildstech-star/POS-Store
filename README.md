@@ -70,3 +70,27 @@ Delivery & Help shows configured delivery areas and prices to guests. The
 final COD review uses the exact quoted destination, with its phone masked.
 My Orders shows actual handoff time after dispatch and a tracking code only
 when staff explicitly verified it. These are not live carrier updates.
+
+### Faisalabad-only checkout
+
+This storefront displays **Faisalabad** instead of a delivery-area picker.
+In the POS, use **Settings → Delivery Zones & Checkout** to configure exactly
+one active zone with City **Faisalabad** and Area **Citywide**. Set the delivery
+fee and optional estimate there, then enable new COD orders when ready. Only
+use this configuration if the store really serves all of the listed city.
+The storefront does not create or change a zone or choose a neighborhood fee
+on the customer's behalf. Missing/ambiguous citywide setup pauses new checkout
+on this storefront; order history and recovery stay available. No migrations
+or reseed are needed for the storefront change.
+
+### Homepage assets
+
+The product-only hero is bundled at `public/images/faisalabad-essentials.webp`.
+Department and About images are also in `public/images/`; they are editorial
+assets, not product records. The product grid and search use the existing POS
+catalogue. Department tiles and product filters show the exact POS category names of products
+published online. Renaming a category in POS updates both on catalogue refresh;
+categories without a published product are not listed. Covers use an available
+product photo when possible, otherwise a bundled illustration. Missing results
+do not fall back to invented products. The footer links to real shop pages; no
+unconfigured phone number, newsletter signup or social account is shown.

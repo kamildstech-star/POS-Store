@@ -28,7 +28,10 @@ async function showSearch() {
   <NuxtRouteAnnouncer />
   <div class="cod"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h13v12H2zM15 9h4l3 4v4h-7M6 17v.5a2 2 0 1 0 4 0V17m7 0v.5a2 2 0 1 0 4 0V17"/></svg> Cash on Delivery <span v-if="data?.demo">· Demo catalog</span></div>
   <header class="top shell">
-    <NuxtLink class="brand" to="/" aria-label="Super Store home">Super Store</NuxtLink>
+    <NuxtLink class="brand" to="/" aria-label="Super Store home">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h3l3 11h11l3-8H6"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/><path d="M12 9c0-5 3-7 8-7-1 4-3 6-8 7Z"/></svg><span>Super <b>Store</b></span>
+    </NuxtLink>
+    <nav class="primary-nav" aria-label="Store navigation"><NuxtLink to="/">Home</NuxtLink><NuxtLink to="/#catalog">Products</NuxtLink><NuxtLink to="/#about-store">About</NuxtLink><NuxtLink to="/delivery">Delivery</NuxtLink></nav>
     <form class="search" role="search" @submit.prevent="showSearch">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg>
       <label class="sr" for="grocery-search">Search groceries</label>
@@ -42,7 +45,20 @@ async function showSearch() {
     </nav>
   </header>
   <NuxtPage />
-  <footer class="shell footer"><span>Super Store · Market Select</span><NuxtLink class="text-link" to="/delivery">Delivery &amp; Help</NuxtLink><span>Cash on delivery · PKR</span></footer>
+  <footer class="store-footer">
+    <div class="shell footer-main">
+      <section class="footer-intro">
+        <NuxtLink class="footer-brand" to="/">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h3l3 11h11l3-8H6"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/><path d="M12 9c0-5 3-7 8-7-1 4-3 6-8 7Z"/></svg><span>Super <b>Store</b></span>
+        </NuxtLink>
+        <p>Groceries, household essentials and stationery. Shop online in Faisalabad and pay cash on delivery.</p>
+      </section>
+      <nav aria-label="Explore the store"><h2>Explore</h2><NuxtLink to="/">Home</NuxtLink><NuxtLink to="/#departments">Shop by department</NuxtLink><NuxtLink to="/#catalog">All products</NuxtLink><NuxtLink to="/#about-store">About Super Store</NuxtLink></nav>
+      <nav aria-label="Customer help"><h2>Customer help</h2><NuxtLink to="/delivery">Delivery &amp; Help</NuxtLink><NuxtLink to="/my-orders">My Orders</NuxtLink><NuxtLink to="/cart">View cart</NuxtLink><p>Faisalabad, Pakistan</p></nav>
+      <section class="footer-invite"><h2>Ready to shop?</h2><p>Check delivery fees, browse today’s catalogue, and build your cart.</p><NuxtLink class="gold" to="/#catalog">Shop groceries</NuxtLink></section>
+    </div>
+    <div class="footer-bottom"><div class="shell"><span>© {{ new Date().getFullYear() }} Super Store · Market Select</span><span>Cash on Delivery · PKR</span></div></div>
+  </footer>
   <p class="sr" role="status">{{ announcement }}</p>
 </template>
 

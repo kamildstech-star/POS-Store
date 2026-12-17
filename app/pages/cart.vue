@@ -29,7 +29,7 @@ useSeoMeta({ title: 'Cart', robots: 'noindex' })
         <h2>Order summary</h2>
         <p class="total"><span>Estimated subtotal</span><strong>Rs. {{ formatPrice(subtotal) }}</strong></p>
         <p class="muted">Delivery and final availability are confirmed at checkout.</p>
-        <NuxtLink class="text-link" to="/delivery">Check delivery areas and fees</NuxtLink>
+        <NuxtLink class="text-link" to="/delivery">Check Faisalabad delivery and fees</NuxtLink>
         <NuxtLink v-if="checkoutEnabled" class="primary" to="/checkout">{{ acceptingOrders ? 'Continue to checkout' : 'Open checkout' }}</NuxtLink>
         <p v-if="checkoutEnabled && !acceptingOrders" class="notice">New orders are paused. Open checkout only if you need to check an earlier attempt.</p>
         <p v-if="!checkoutEnabled && customerState === 'loading'" role="status">Checking checkout availability…</p>

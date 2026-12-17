@@ -14,5 +14,5 @@ export default defineNuxtConfig({
     // Bundle this local module rather than emitting a path from .nuxt/dev.
     externals: { inline: [/[\/\\]shared[\/\\]catalog\.mjs$/] },
   },
-  app: { head: { htmlAttrs: { lang: 'en-PK' }, meta: [{ name: 'theme-color', content: '#4e1b34' }] } },
+  app: { head: { htmlAttrs: { lang: 'en-PK' }, meta: [{ name: 'theme-color', content: '#26743f' }] } },
 })
