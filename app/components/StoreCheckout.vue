@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { checkoutAttempt, restoreCheckoutAttempt, validOrderReference } from '#shared/customer-flow.mjs'
 import type { DeliveryAddress, Attempt, Customer, Order, Quote } from '~/composables/useMarket'
-const { customer, customerRequest, setCustomer, items, cartReady, error: catalogError, refresh, removeItem, onOrdered, acceptingOrders, fixedZone, deliveryError, deliveryLoading, refreshDelivery } = useMarket()
+const { customer, customerRequest, setCustomer, items, cartReady, error: catalogError, refresh, removeItem, change, syncCart, onOrdered, acceptingOrders, fixedZone, deliveryError, deliveryLoading, refreshDelivery } = useMarket()
 const router = useRouter()
 const addressSection = ref<HTMLElement>()
 function editAddress() {
@@ -12,6 +12,14 @@ function maskedPhone(phone: string) {
   return '•••• ' + phone.replace(/\D/g, '').slice(-4)
 }
 const quote = shallowRef<Quote>()
+let reviewedCart = ''
+function quoteItems() { return items.value.map(({ name, ...item }) => item) }
+function cartFingerprint() { return JSON.stringify(quoteItems()) }
+async function decrease(item: { product_id: number; name: string }) {
+  if (busy.value || attempt.value) return
+  await change({ id: item.product_id, name: item.name, available: false }, -1)
+  message.value = 'Quantity updated. Review your COD total again.'
+}
 const attempt = shallowRef<Attempt>()
 const ready = ref(false)
 const busy = ref(false)
@@ -38,8 +46,11 @@ function saveAttempt(key: string, value?: Attempt) {
   try { if (value) localStorage.setItem(key, JSON.stringify(value)); else localStorage.removeItem(key) } catch {}
 }
 async function review(address: DeliveryAddress) {
+  syncCart()
   if (busy.value || !acceptingOrders.value || !cartReady.value || !items.value.length || !customer.value || attempt.value) return
   const id = customer.value.id
+  const lines = quoteItems()
+  const fingerprint = JSON.stringify(lines)
   busy.value = true
   message.value = ''
   quote.value = undefined
@@ -47,13 +58,25 @@ async function review(address: DeliveryAddress) {
     const saved = await customerRequest<{ customer: Customer; address_revision: string }>('address', { method: 'PUT', body: address })
     if (customer.value?.id !== id) return
     setCustomer(saved.customer)
-    const reviewed = await customerRequest<Quote>('quote', { method: 'POST', body: { address_revision: saved.address_revision, items: items.value.map(({name, ...item}) => item) } })
-    if (customer.value?.id === id) quote.value = reviewed
+    const reviewed = await customerRequest<Quote>('quote', { method: 'POST', body: { address_revision: saved.address_revision, items: lines } })
+    syncCart()
+    if (customer.value?.id === id && fingerprint === cartFingerprint()) {
+      reviewedCart = fingerprint
+      quote.value = reviewed
+    } else if (customer.value?.id === id) message.value = 'Your cart changed. Review your COD total again.'
   } catch (error) { message.value = customerError(error); void refreshDelivery() }
   finally { busy.value = false }
 }
 async function place() {
   if (busy.value || !customer.value) return
+  if (!attempt.value) {
+    syncCart()
+    if (reviewedCart !== cartFingerprint()) {
+      quote.value = undefined
+      message.value = 'Your cart changed. Review your COD total again.'
+      return
+    }
+  }
   const key = storageKey
   const id = customer.value.id
   let current: Attempt | undefined
@@ -72,9 +95,9 @@ async function place() {
     const data = await customerRequest<{ order: Order }>('orders', { method: 'POST', body: current })
     if (!validOrderReference(data.order?.reference)) throw Error('Invalid order reference')
     if (customer.value?.id !== id) return
+    await onOrdered(data.order)
     saveAttempt(key)
     quote.value = undefined
-    onOrdered(data.order)
     placing.value = false
     await router.replace('/my-orders/' + data.order.reference)
   } catch (error) {
@@ -93,7 +116,7 @@ async function place() {
     </div>
     <div v-else-if="catalogError" class="market-panel gate-panel"><p role="alert">Could not check your cart against the catalog.</p><button class="primary" type="button" @click="() => refresh()">Try again</button></div>
     <p v-else-if="!cartReady" class="market-panel" role="status">Loading your cart…</p>
-    <div v-else-if="!items.length" class="market-panel gate-panel"><h2>Your cart is empty</h2><NuxtLink class="primary" to="/#catalog">Shop groceries</NuxtLink></div>
+    <div v-else-if="!items.length" class="market-panel gate-panel"><h2>Your cart is empty</h2><NuxtLink class="primary" to="/?all=1#catalog">Shop groceries</NuxtLink></div>
     <div v-else-if="!acceptingOrders" class="market-panel gate-panel">
       <h2>{{ deliveryError ? 'Could not check delivery' : deliveryLoading ? 'Checking Faisalabad delivery' : fixedZone ? 'New orders are paused' : 'Faisalabad delivery is unavailable' }}</h2>
       <p>Your cart is saved. You can still see your existing orders.</p>
@@ -110,7 +133,12 @@ async function place() {
           <ul v-if="quote.issues.length" class="cart-list">
             <li v-for="issue in quote.issues" :key="issue.product_id">
               <span>{{ issue.name || items.find(item => item.product_id === issue.product_id)?.name }}: {{ issue.reason === 'insufficient_stock' ? 'not enough stock for this quantity' : 'no longer sold online' }}</span>
-              <button class="text-link" type="button" :disabled="busy" @click="removeItem(issue.product_id)">Remove</button>
+              <div class="checkout-quantity">
+                <button v-if="issue.reason === 'insufficient_stock' && (items.find(i => i.product_id === issue.product_id)?.quantity || 0) > 1"
+                  class="text-link" type="button" :disabled="busy"
+                  @click="decrease({ product_id: issue.product_id, name: issue.name || items.find(i => i.product_id === issue.product_id)?.name || 'Product' })">Reduce by 1</button>
+                <button class="text-link" type="button" :disabled="busy" @click="removeItem(issue.product_id)">Remove</button>
+              </div>
             </li>
           </ul>
           <p v-for="change in quote.changes" :key="change.name" class="notice">{{ change.name }} price changed from {{ orderMoney(change.old_minor) }} to {{ orderMoney(change.new_minor) }}.</p>
@@ -125,11 +153,15 @@ async function place() {
           <p class="total"><span>Delivery fee</span><span>{{ orderMoney(quote.delivery_fee_minor) }}</span></p>
           <p class="total"><span>{{ quote.ready ? 'Total due on delivery' : 'Estimated total for available items' }}</span><strong>{{ orderMoney(quote.total_minor) }}</strong></p>
           <button v-if="quote.ready" class="primary" type="button" :disabled="busy" @click="place">Confirm Cash on Delivery order</button>
-          <p v-else class="muted">Remove the affected items or edit your cart, then review again.</p>
+          <p v-else class="muted">Reduce the quantity or remove the affected items, then review again.</p>
         </template>
         <template v-else>
           <p class="muted">Review your delivery address to check the latest prices, stock and delivery fee before placing the order.</p>
-          <ul class="cart-list"><li v-for="item in items" :key="item.product_id"><span>{{ item.quantity }} × {{ item.name }}</span></li></ul>
+          <ul class="cart-list"><li v-for="item in items" :key="item.product_id">
+            <span>{{ item.quantity }} × {{ item.name }}</span>
+            <button v-if="item.quantity > 1" class="text-link" type="button" :disabled="busy"
+              :aria-label="'Reduce quantity for ' + item.name" @click="decrease(item)">−1</button>
+          </li></ul>
         </template>
       </aside>
     </div>

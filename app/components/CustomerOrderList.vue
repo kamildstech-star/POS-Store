@@ -37,7 +37,7 @@ function go(target: number) { void router.push({ path: '/my-orders', query: targ
     <p v-if="busy" role="status">Loading your orders…</p>
     <p v-else-if="message" class="notice" role="alert">{{ message }}</p>
     <template v-else>
-      <div v-if="!orders.length" class="gate-panel"><p>No orders on this page.</p><NuxtLink v-if="page===1" class="primary" to="/#catalog">Shop groceries</NuxtLink></div>
+      <div v-if="!orders.length" class="gate-panel"><p>No orders on this page.</p><NuxtLink v-if="page===1" class="primary" to="/?all=1#catalog">Shop groceries</NuxtLink></div>
       <ul v-else class="market-orders">
         <li v-for="order in orders" :key="order.reference">
           <div class="order-reference"><b>{{ 'Order #' + order.reference.slice(0, 8).toUpperCase() }}</b><p class="muted">{{ orderDate(order.created_at) }}</p></div>

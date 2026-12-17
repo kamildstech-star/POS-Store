@@ -1,5 +1,6 @@
 import { inject, provide, type InjectionKey } from 'vue'
-import { cartLines, sanitizeCart, updateCart } from '#shared/catalog.mjs'
+import { cartLines, updateCart } from '#shared/catalog.mjs'
+import { readCartSnapshot, writeCartSnapshot, applyOrderToCart } from '#shared/cart-storage.mjs'
 import { fixedFaisalabadZone } from '#shared/faisalabad-delivery.mjs'
 
 export type Product = { id: number; name: string; category: string; unit: string; description: string; price_minor: number; image_url: string | null; available: boolean }
@@ -30,8 +31,6 @@ export function customerStatus(err: unknown) {
 function marketState() {
   const { data, error, status, refresh } = useLazyFetch<{ demo: boolean; products: Product[] }>('/api/catalog', { key: 'market-catalog' })
   const mode = computed(() => data.value ? (data.value.demo ? 'demo' : 'connected') : '')
-  const search = ref('')
-  const category = ref('')
   const products = computed(() => data.value?.products ?? [])
   const quantities = ref<Record<number, number>>({})
   const cartReady = ref(false)
@@ -49,35 +48,69 @@ function marketState() {
   function hideBrokenImage(p: Product) { if (p.image_url) brokenImages.value[p.image_url] = true }
 
   let storageKey = ''
+  let ordersApplied: string[] = []
+  let storageAvailable = true
+  function currentSnapshot() {
+    if (storageAvailable && storageKey) {
+      try { return readCartSnapshot(localStorage.getItem(storageKey)) }
+      catch { storageAvailable = false }
+    }
+    return { quantities: quantities.value, orders: ordersApplied }
+  }
+  type CartSnapshot = ReturnType<typeof currentSnapshot>
+  function applySnapshot(snapshot: CartSnapshot) {
+    if (JSON.stringify(quantities.value) !== JSON.stringify(snapshot.quantities)) quantities.value = snapshot.quantities
+    ordersApplied = snapshot.orders
+  }
   function loadCart(currentMode: string) {
     if (!currentMode) return
     const key = 'market-select-cart-' + currentMode
     if (key === storageKey) return
     storageKey = key
-    try { quantities.value = sanitizeCart(JSON.parse(localStorage.getItem(key) ?? '{}')) } catch { quantities.value = {} }
+    quantities.value = {}
+    ordersApplied = []
+    applySnapshot(currentSnapshot())
     cartReady.value = true
   }
-  function saveCart() {
-    if (storageKey) try { localStorage.setItem(storageKey, JSON.stringify(quantities.value)) } catch {}
+  function syncCart() { if (storageKey) applySnapshot(currentSnapshot()) }
+  function handleCartStorage(event: StorageEvent) {
+    if (event.key === storageKey || event.key === null) syncCart()
+  }
+  async function editCart<T>(edit: (snapshot: CartSnapshot) => [CartSnapshot, T]) {
+    const key = storageKey
+    if (!key) return
+    const run = () => {
+      if (key !== storageKey) return
+      // Re-read inside the lock rather than saving a possibly stale tab snapshot.
+      const [next, result] = edit(currentSnapshot())
+      applySnapshot(next)
+      if (storageAvailable) {
+        try { localStorage.setItem(key, writeCartSnapshot(next)) }
+        catch { storageAvailable = false }
+      }
+      return result
+    }
+    // Local HTTP browsers without Web Locks still re-read before every edit.
+    return navigator.locks ? navigator.locks.request(key, run) : run()
   }
   function removeItem(id: number) {
-    const remaining = { ...quantities.value }; delete remaining[id]; quantities.value = remaining; saveCart()
+    return editCart(snapshot => {
+      const remaining = { ...snapshot.quantities }
+      delete remaining[id]
+      return [{ ...snapshot, quantities: remaining }, undefined]
+    })
   }
-  function change(p: Product, delta: number) {
-    if (!cartReady.value) return
-    quantities.value = updateCart(quantities.value, p, delta)
-    saveCart()
-    announcement.value = p.name + ': ' + (quantities.value[p.id] || 0) + ' in cart'
+  async function change(p: Pick<Product, 'id' | 'name' | 'available'>, delta: number) {
+    const added = await editCart(snapshot => {
+      const next = updateCart(snapshot.quantities, p, delta)
+      const quantity = next[p.id] || 0
+      announcement.value = p.name + ': ' + quantity + ' in cart'
+      return [{ ...snapshot, quantities: next }, quantity - (snapshot.quantities[p.id] || 0)]
+    })
+    return added ?? 0
   }
-  function onOrdered(order: Order) {
-    const remaining = { ...quantities.value }
-    for (const line of order.lines) {
-      const left = (remaining[line.product_id] ?? 0) - line.quantity
-      if (left <= 0) delete remaining[line.product_id]
-      else remaining[line.product_id] = left
-    }
-    quantities.value = remaining
-    saveCart()
+  async function onOrdered(order: Order) {
+    await editCart(snapshot => [applyOrderToCart(snapshot, order), undefined])
     void refresh()
   }
 
@@ -147,10 +180,16 @@ function marketState() {
   onMounted(() => {
     loadCart(mode.value)
     watch(mode, loadCart)
+    window.addEventListener('storage', handleCartStorage)
+    window.addEventListener('focus', syncCart)
     void checkSession()
   })
-  return { data, error, status, refresh, search, category, products, quantities, count, cart, items, missingItems, subtotal, cartReady,
-    announcement, imageAvailable, hideBrokenImage, change, removeItem, onOrdered,
+  onBeforeUnmount(() => {
+    window.removeEventListener('storage', handleCartStorage)
+    window.removeEventListener('focus', syncCart)
+  })
+  return { data, error, status, refresh, products, quantities, count, cart, items, missingItems, subtotal, cartReady,
+    announcement, imageAvailable, hideBrokenImage, change, removeItem, syncCart, onOrdered,
     customer, customerState, checkoutEnabled, passwordResetEnabled, acceptingOrders, fixedZone, deliveryZones, deliveryError, deliveryLoading, refreshDelivery, setCustomer, checkSession, customerRequest }
 }
 

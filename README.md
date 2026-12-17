@@ -94,3 +94,7 @@ categories without a published product are not listed. Covers use an available
 product photo when possible, otherwise a bundled illustration. Missing results
 do not fall back to invented products. The footer links to real shop pages; no
 unconfigured phone number, newsletter signup or social account is shown.
+
+### Product links and share previews
+
+Set `NUXT_PUBLIC_STORE_ORIGIN=https://<your-public-store-domain>` to the storefront's public HTTPS origin (not the Laravel API). Product pages use that origin for their canonical URL and for the title, description, and product-photo preview. If no published photo is available, the store banner is used. Local-only URLs are not reachable by WhatsApp's preview service; verify previews only after the intended site is public. Leave this variable empty for local testing that doesn't need share metadata.
