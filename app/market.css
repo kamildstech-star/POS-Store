@@ -262,3 +262,12 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline-color:#287b49}
 .wishlist-product-text h2 a:hover{text-decoration:underline}
 @media(max-width:600px){.header-orders{min-width:32px;justify-content:center}.header-orders span{display:none}.wishlist-list li{grid-template-columns:56px minmax(0,1fr)}.wishlist-list .market-actions{grid-column:2}.wishlist-list .market-thumb{width:56px;height:56px}.wishlist-heart{width:36px;height:36px}}
 @media(forced-colors:active){.product-stock-ribbon{background:CanvasText;color:Canvas;forced-color-adjust:none}}
+
+/* Keep the header actions visible with the second corner badge on narrow phones. */
+@media(max-width:425px){
+  .top{grid-template-columns:minmax(0,1fr) auto}
+  .top .brand{min-width:0;gap:5px;font-size:1.04rem;white-space:normal}
+  .top .brand svg{padding:4px}
+  .top .brand span{min-width:0;overflow-wrap:anywhere}
+  .top .account{gap:4px}
+}
