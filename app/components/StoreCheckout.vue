@@ -5,10 +5,26 @@ const { customer, customerRequest, setCustomer, items, cartReady, cartLookupRead
 const router = useRouter()
 const addressSection = ref<HTMLElement>()
 const zoneId = ref<number | ''>('')
-const selectedZone = computed(() => deliveryZones.value.find(zone => zone.id === zoneId.value))
+const savedAddress = computed(() => customer.value?.address)
+const savedZone = computed(() => deliveryZones.value.find(zone => zone.id === savedAddress.value?.zone_id))
+const addressChoice = ref<'saved' | 'new'>('saved')
+const useSaved = computed(() => Boolean(savedZone.value && savedAddress.value && addressChoice.value === 'saved'))
+const saveAsDefault = ref(false)
+const selectedZone = computed(() => useSaved.value ? savedZone.value : deliveryZones.value.find(zone => zone.id === zoneId.value))
+function pickAddress(choice: 'saved' | 'new') {
+  addressChoice.value = choice
+  saveAsDefault.value = false
+  quote.value = undefined
+}
+function reviewSavedAddress() {
+  const address = savedAddress.value, zone = savedZone.value
+  if (!address || !zone || !useSaved.value) return
+  return review({ recipient: address.recipient, phone: address.phone, address_line: address.address_line, zone_id: zone.id })
+}
 function editAddress() {
   quote.value = undefined
-  addressSection.value?.querySelector('input')?.focus()
+  if (useSaved.value) pickAddress('new')
+  void nextTick(() => addressSection.value?.querySelector<HTMLSelectElement>('select')?.focus())
 }
 function maskedPhone(phone: string) {
   return '•••• ' + phone.replace(/\D/g, '').slice(-4)
@@ -31,6 +47,7 @@ let storageKey = ''
 function loadAttempt() {
   const id = customer.value?.id
   storageKey = id ? 'market-select-cod-' + id : ''
+  pickAddress('saved')
   attempt.value = undefined
   quote.value = undefined
   if (storageKey) try { attempt.value = restoreCheckoutAttempt(localStorage.getItem(storageKey)) } catch {}
@@ -57,10 +74,13 @@ async function review(address: DeliveryAddress) {
   message.value = ''
   quote.value = undefined
   try {
-    const saved = await customerRequest<{ customer: Customer; address_revision: string }>('address', { method: 'PUT', body: address })
-    if (customer.value?.id !== id) return
-    setCustomer(saved.customer)
-    const reviewed = await customerRequest<Quote>('quote', { method: 'POST', body: { address_revision: saved.address_revision, items: lines } })
+    const reviewed = await customerRequest<Quote & { address_mode?: string }>('quote', {
+      method: 'POST', body: { delivery_address: address, save_as_default: !useSaved.value && saveAsDefault.value, items: lines },
+    })
+    if (reviewed.address_mode !== 'order') {
+      message.value = 'This checkout needs the updated Laravel backend before it can review an order address.'
+      return
+    }
     syncCart()
     if (customer.value?.id === id && fingerprint === cartFingerprint()) {
       reviewedCart = fingerprint
@@ -81,6 +101,7 @@ async function place() {
   }
   const key = storageKey
   const id = customer.value.id
+  const reviewedDefaultChange = !attempt.value && !useSaved.value && saveAsDefault.value
   let current: Attempt | undefined
   try {
     current = checkoutAttempt(attempt.value, quote.value?.quote_token)
@@ -94,17 +115,31 @@ async function place() {
   message.value = ''
   saveAttempt(key, current)
   try {
-    const data = await customerRequest<{ order: Order }>('orders', { method: 'POST', body: current })
+    const data = await customerRequest<{ order: Order; customer?: Customer }>('orders', { method: 'POST', body: current })
     if (!validOrderReference(data.order?.reference)) throw Error('Invalid order reference')
     if (customer.value?.id !== id) return
+    if (data.customer?.id === id) setCustomer(data.customer)
     await onOrdered(data.order)
     saveAttempt(key)
     quote.value = undefined
     placing.value = false
     await router.replace('/my-orders/' + data.order.reference)
   } catch (error) {
-    if (customerStatus(error) === 409) { saveAttempt(key); quote.value = undefined; void refreshDelivery() }
+    if (customer.value?.id !== id) return
     message.value = customerError(error, 'Order placement could not be confirmed. Check or retry the original attempt.')
+    if (customerStatus(error) === 409) {
+      saveAttempt(key)
+      quote.value = undefined
+      saveAsDefault.value = false
+      void refreshDelivery()
+      if (reviewedDefaultChange) {
+        message.value += ' Saving this address as your default has been unchecked. Select it again only if you want to replace your saved address.'
+        try {
+          const session = await customerRequest<{ customer: Customer | null }>('session')
+          if (customer.value?.id === id && session.customer?.id === id) setCustomer(session.customer)
+        } catch { /* Keep the option unchecked if the saved address could not be refreshed. */ }
+      }
+    }
   } finally { placing.value = false; busy.value = false }
 }
 </script>
@@ -112,7 +147,7 @@ async function place() {
   <div class="checkout-panel" :aria-busy="busy">
     <p v-if="message" class="notice" role="alert">{{ message }}</p>
     <p v-if="!ready" class="market-panel" role="status">Checking your checkout…</p>
-    <div v-else-if="attempt" class="market-panel gate-panel">
+    <div v-else-if="attempt && !placing" class="market-panel gate-panel">
       <h2>Check your order</h2><p>There is an unfinished checkout attempt on this browser. Check or retry it without creating another order.</p>
       <button class="primary" type="button" :disabled="busy" @click="place">Check or retry original order</button>
     </div>
@@ -127,7 +162,26 @@ async function place() {
     </div>
     <div v-else class="market-columns checkout-columns">
       <section ref="addressSection" class="market-panel address-card"><h2>Delivery address</h2>
-        <DeliveryAddressForm v-model:zone-id="zoneId" :busy="busy" submit-label="Review COD total" @save="review" @edit="quote = undefined" />
+        <div v-if="savedZone" class="checkout-nav" role="group" aria-label="Choose delivery address">
+          <button type="button" class="text-link" :aria-pressed="useSaved" :disabled="busy" @click="pickAddress('saved')">Use saved address</button>
+          <button type="button" class="text-link" :aria-pressed="!useSaved" :disabled="busy" @click="pickAddress('new')">Deliver to another address</button>
+        </div>
+        <div v-if="useSaved && savedAddress && savedZone" class="quoted-address">
+          <strong>{{ savedAddress.recipient }}</strong>
+          <p>{{ savedAddress.address_line }}<br>{{ savedZone.area }}, {{ savedZone.city }}</p>
+          <p>Phone {{ maskedPhone(savedAddress.phone) }}</p>
+          <button type="button" class="primary" :disabled="busy || deliveryLoading" @click="reviewSavedAddress">Review COD total</button>
+        </div>
+        <template v-else>
+          <p v-if="savedAddress && !savedZone" class="notice">Your saved delivery area is unavailable. Choose an active city and area.</p>
+          <DeliveryAddressForm v-model:zone-id="zoneId" new-address :busy="busy" submit-label="Review COD total" @save="review" @edit="quote = undefined">
+            <label class="checkout-default-toggle">
+              <input v-model="saveAsDefault" type="checkbox" @change="quote = undefined">
+              <span>Save as my default address</span>
+            </label>
+            <p class="muted">{{ saveAsDefault ? 'Saved to your account only after you confirm the order.' : 'This address will be used for this order only.' }}</p>
+          </DeliveryAddressForm>
+        </template>
       </section>
       <aside class="market-panel market-summary checkout-review" aria-label="Review your order">
         <h2>Order review</h2>
@@ -171,3 +225,9 @@ async function place() {
     </div>
   </div>
 </template>
+
+<style scoped>
+.checkout-nav [aria-pressed="true"]{font-weight:800;text-decoration:underline;text-underline-offset:.25em}
+label.checkout-default-toggle{display:flex;align-items:center;gap:8px}
+.checkout-default-toggle input{width:auto;flex:none;padding:0}
+</style>
