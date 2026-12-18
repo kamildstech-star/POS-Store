@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { catalogLocation } from '#shared/catalog-navigation.mjs'
 const market = provideMarket()
-provideWishlist(market)
+const { ids: wishlistIds } = provideWishlist(market)
+const wishlistCount = computed(() => wishlistIds.value.length)
 const { data, count, announcement, customerState } = market
 const route = useRoute()
 const router = useRouter()
@@ -44,6 +45,10 @@ async function showSearch() {
       <span v-if="customerState === 'loading'" class="account-loading" role="status"><span class="sr">Checking sign-in</span></span>
       <NuxtLink v-else-if="customerState === 'authenticated'" class="quiet account-icon" to="/account" aria-label="Account" title="Account"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2z"/></svg></NuxtLink>
       <NuxtLink v-else class="primary sign-in-link" to="/sign-in">Sign In</NuxtLink>
+      <NuxtLink class="quiet cart-link wishlist-link" to="/wishlist" title="Wishlist"
+        :aria-label="wishlistCount ? 'Wishlist, ' + wishlistCount + (wishlistCount === 1 ? ' saved item' : ' saved items') : 'Wishlist'">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.4 5.4 0 0 0-7.6 0L12 5.8l-1.2-1.2a5.4 5.4 0 0 0-7.6 7.6L12 21l8.8-8.8a5.4 5.4 0 0 0 0-7.6Z"/></svg><span v-if="wishlistCount > 0" class="cart-count" aria-hidden="true">{{ wishlistCount > 99 ? '99+' : wishlistCount }}</span>
+      </NuxtLink>
       <NuxtLink class="quiet cart-link" to="/cart" title="Cart" :aria-label="'Cart, ' + count + (count === 1 ? ' item' : ' items')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h3l3 12h12l2-8H6"/><circle cx="9" cy="19" r="1"/><circle cx="18" cy="19" r="1"/></svg><span v-if="count > 0" class="cart-count" aria-hidden="true">{{ count > 99 ? '99+' : count }}</span></NuxtLink>
     </nav>
   </header>

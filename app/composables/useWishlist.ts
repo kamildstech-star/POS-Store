@@ -62,7 +62,9 @@ function wishlistState({ customer, customerState, customerRequest }: Market) {
 
 const wishlistKey: InjectionKey<ReturnType<typeof wishlistState>> = Symbol('Customer wishlist')
 export function provideWishlist(market: Market) {
-  provide(wishlistKey, wishlistState(market))
+  const wishlist = wishlistState(market)
+  provide(wishlistKey, wishlist)
+  return wishlist
 }
 export function useWishlist() {
   const wishlist = inject(wishlistKey)
