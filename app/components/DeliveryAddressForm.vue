@@ -6,7 +6,8 @@ const zoneId = defineModel<number | ''>('zoneId', { default: '' })
 const { customer, deliveryZones, deliveryLoading, deliveryError, refreshDelivery } = useMarket()
 const address = reactive({ recipient: '', phone: '', address_line: '' })
 const zone = computed(() => deliveryZones.value.find(item => item.id === zoneId.value))
-watch(customer, value => {
+watch(() => props.newAddress ? customer.value?.id : customer.value, () => {
+  const value = customer.value
   const saved = props.newAddress ? null : value?.address
   Object.assign(address, {
     recipient: saved?.recipient ?? value?.name ?? '',
