@@ -70,7 +70,7 @@ function openProduct(product: Product) {
       </div>
     </section>
     <section class="shell service-strip" aria-label="Shopping and delivery">
-      <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h13v12H2zM15 9h4l3 4v4h-7M6 17v.5a2 2 0 1 0 4 0V17m7 0v.5a2 2 0 1 0 4 0V17"/></svg><p><strong>Faisalabad delivery</strong><small>Check the fee before ordering</small></p></div>
+      <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h13v12H2zM15 9h4l3 4v4h-7M6 17v.5a2 2 0 1 0 4 0V17m7 0v.5a2 2 0 1 0 4 0V17"/></svg><p><strong>Check delivery coverage</strong><small>Check the fee before ordering</small></p></div>
       <div><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18m-5 5h2"/></svg><p><strong>Cash on delivery</strong><small>Pay when your order arrives</small></p></div>
       <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18C3 8 11 3 20 4c1 10-4 17-14 16M4 21l11-11"/></svg><p><strong>Everyday groceries</strong><small>Browse the categories or search by name</small></p></div>
     </section>
@@ -135,7 +135,7 @@ function openProduct(product: Product) {
     </section>
     <section id="about-store" class="shell home-story" aria-labelledby="about-title">
       <div class="story-visual" aria-hidden="true"><img :src="imageRoot + 'store-aisle.webp'" alt="" width="510" height="510" loading="lazy"><img :src="imageRoot + 'department-drinks.webp'" alt="" width="510" height="510" loading="lazy"></div>
-      <div class="story-copy"><p class="eyebrow">SUPER STORE · FAISALABAD</p><h2 id="about-title">Our products, from pantry to home</h2><p>Shop pantry staples, cold drinks, toiletries, stationery and household essentials in one order. We use the store’s catalogue for prices and availability.</p><p>Enter your Faisalabad address at checkout, review the delivery charge, and pay cash when your order arrives.</p><div class="hero-actions"><NuxtLink class="primary" to="/delivery">Delivery &amp; Help</NuxtLink><NuxtLink class="text-link" to="/my-orders">Find your orders</NuxtLink></div></div>
+      <div class="story-copy"><p class="eyebrow">SUPER STORE · FAISALABAD</p><h2 id="about-title">Our products, from pantry to home</h2><p>Shop pantry staples, cold drinks, toiletries, stationery and household essentials in one order. We use the store’s catalogue for prices and availability.</p><p>Enter your delivery address at checkout, review the delivery charge, and pay cash when your order arrives.</p><div class="hero-actions"><NuxtLink class="primary" to="/delivery">Delivery &amp; Help</NuxtLink><NuxtLink class="text-link" to="/my-orders">Find your orders</NuxtLink></div></div>
     </section>
   </div>
   <dialog ref="dialog" class="dialog" aria-labelledby="product-dialog-title">

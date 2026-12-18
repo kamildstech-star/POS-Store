@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { checkoutAttempt, restoreCheckoutAttempt, validOrderReference } from '#shared/customer-flow.mjs'
 import type { DeliveryAddress, Attempt, Customer, Order, Quote } from '~/composables/useMarket'
-const { customer, customerRequest, setCustomer, items, cartReady, cartLookupReady, error: catalogError, refresh, removeItem, change, syncCart, onOrdered, acceptingOrders, fixedZone, deliveryError, deliveryLoading, refreshDelivery } = useMarket()
+const { customer, customerRequest, setCustomer, items, cartReady, cartLookupReady, error: catalogError, refresh, removeItem, change, syncCart, onOrdered, acceptingOrders, deliveryZones, deliveryError, deliveryLoading, refreshDelivery } = useMarket()
 const router = useRouter()
 const addressSection = ref<HTMLElement>()
+const zoneId = ref<number | ''>('')
+const selectedZone = computed(() => deliveryZones.value.find(zone => zone.id === zoneId.value))
 function editAddress() {
   quote.value = undefined
   addressSection.value?.querySelector('input')?.focus()
@@ -36,7 +38,7 @@ function loadAttempt() {
 }
 onMounted(() => { void refreshDelivery(); loadAttempt(); watch(() => customer.value?.id, loadAttempt) })
 watch(items, () => { if (!attempt.value) quote.value = undefined })
-watch(() => fixedZone.value?.id, () => { if (!attempt.value) quote.value = undefined })
+watch(() => JSON.stringify(selectedZone.value), () => { if (!attempt.value && !busy.value) quote.value = undefined })
 onBeforeRouteLeave(() => !placing.value)
 
 function saveAttempt(key: string, value?: Attempt) {
@@ -118,14 +120,14 @@ async function place() {
     <p v-else-if="!cartReady || (items.length && !cartLookupReady)" class="market-panel" role="status">Loading your cart…</p>
     <div v-else-if="!items.length" class="market-panel gate-panel"><h2>Your cart is empty</h2><NuxtLink class="primary" to="/?all=1#catalog">Shop groceries</NuxtLink></div>
     <div v-else-if="!acceptingOrders" class="market-panel gate-panel">
-      <h2>{{ deliveryError ? 'Could not check delivery' : deliveryLoading ? 'Checking Faisalabad delivery' : fixedZone ? 'New orders are paused' : 'Faisalabad delivery is unavailable' }}</h2>
+      <h2>{{ deliveryError ? 'Could not check delivery' : deliveryLoading ? 'Checking delivery availability' : deliveryZones.length ? 'New orders are paused' : 'Delivery is unavailable' }}</h2>
       <p>Your cart is saved. You can still see your existing orders.</p>
       <div class="market-actions"><NuxtLink class="primary" to="/my-orders">My Orders</NuxtLink>
         <button class="text-link" type="button" :disabled="deliveryLoading" @click="refreshDelivery">Check availability</button></div>
     </div>
     <div v-else class="market-columns checkout-columns">
       <section ref="addressSection" class="market-panel address-card"><h2>Delivery address</h2>
-        <DeliveryAddressForm fixed-city :busy="busy" submit-label="Review COD total" @save="review" @edit="quote = undefined" />
+        <DeliveryAddressForm v-model:zone-id="zoneId" :busy="busy" submit-label="Review COD total" @save="review" @edit="quote = undefined" />
       </section>
       <aside class="market-panel market-summary checkout-review" aria-label="Review your order">
         <h2>Order review</h2>
@@ -146,11 +148,12 @@ async function place() {
           <section class="quoted-address" aria-label="Confirmed delivery destination">
             <h3>Deliver to</h3>
             <strong>{{ quote.address.recipient }}</strong>
-            <p>{{ quote.address.address_line }}<br>{{ quote.address.city }}</p>
+            <p>{{ quote.address.address_line }}<br>{{ [quote.address.area, quote.address.city].filter(Boolean).join(', ') }}</p>
             <p>Phone {{ maskedPhone(quote.address.phone) }}<template v-if="quote.address.delivery_estimate"> · {{ quote.address.delivery_estimate }}</template></p>
             <button class="text-link" type="button" :disabled="busy" @click="editAddress">Edit address</button>
           </section>
-          <p class="total"><span>Delivery fee</span><span>{{ orderMoney(quote.delivery_fee_minor) }}</span></p>
+          <p class="total"><span>Items subtotal</span><span>{{ orderMoney(quote.subtotal_minor) }}</span></p>
+          <p class="total"><span>Delivery charge</span><span>{{ orderMoney(quote.delivery_fee_minor) }}</span></p>
           <p class="total"><span>{{ quote.ready ? 'Total due on delivery' : 'Estimated total for available items' }}</span><strong>{{ orderMoney(quote.total_minor) }}</strong></p>
           <button v-if="quote.ready" class="primary" type="button" :disabled="busy" @click="place">Confirm Cash on Delivery order</button>
           <p v-else class="muted">Reduce the quantity or remove the affected items, then review again.</p>
@@ -162,6 +165,7 @@ async function place() {
             <button v-if="item.quantity > 1" class="text-link" type="button" :disabled="busy"
               :aria-label="'Reduce quantity for ' + item.name" @click="decrease(item)">−1</button>
           </li></ul>
+          <p v-if="selectedZone" class="total"><span>Estimated delivery charge</span><strong>{{ orderMoney(selectedZone.fee_minor) }}</strong></p>
         </template>
       </aside>
     </div>

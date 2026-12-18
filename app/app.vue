@@ -54,7 +54,7 @@ async function showSearch() {
         <NuxtLink class="footer-brand" to="/">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h3l3 11h11l3-8H6"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/><path d="M12 9c0-5 3-7 8-7-1 4-3 6-8 7Z"/></svg><span>Super <b>Store</b></span>
         </NuxtLink>
-        <p>Groceries, household essentials and stationery. Shop online in Faisalabad and pay cash on delivery.</p>
+        <p>Groceries, household essentials and stationery. Check your delivery area and pay cash on delivery.</p>
       </section>
       <nav aria-label="Explore the store"><h2>Explore</h2><NuxtLink to="/">Home</NuxtLink><NuxtLink to="/#departments">Shop by department</NuxtLink><NuxtLink to="/?all=1#catalog">All products</NuxtLink><NuxtLink to="/#about-store">About Super Store</NuxtLink></nav>
       <nav aria-label="Customer help"><h2>Customer help</h2><NuxtLink to="/delivery">Delivery &amp; Help</NuxtLink><NuxtLink to="/my-orders">My Orders</NuxtLink><NuxtLink to="/cart">View cart</NuxtLink><p>Faisalabad, Pakistan</p></nav>

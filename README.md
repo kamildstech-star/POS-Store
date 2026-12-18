@@ -71,17 +71,15 @@ final COD review uses the exact quoted destination, with its phone masked.
 My Orders shows actual handoff time after dispatch and a tracking code only
 when staff explicitly verified it. These are not live carrier updates.
 
-### Faisalabad-only checkout
+### Checkout cities and areas
 
-This storefront displays **Faisalabad** instead of a delivery-area picker.
-In the POS, use **Settings → Delivery Zones & Checkout** to configure exactly
-one active zone with City **Faisalabad** and Area **Citywide**. Set the delivery
-fee and optional estimate there, then enable new COD orders when ready. Only
-use this configuration if the store really serves all of the listed city.
-The storefront does not create or change a zone or choose a neighborhood fee
-on the customer's behalf. Missing/ambiguous citywide setup pauses new checkout
-on this storefront; order history and recovery stay available. No migrations
-or reseed are needed for the storefront change.
+In POS **Settings → Delivery Zones & Checkout**, add each area you actually
+serve and save its delivery fee and optional estimate. Checkout and Delivery &
+Help show cities and areas from the active Laravel zones only. If there is only
+one city it is preselected; the shopper selects the area. No external city API
+or special Citywide entry is required. A disabled saved area must be replaced
+before review. Laravel still determines the final fee and locks the quoted
+address and terms on confirmation.
 
 ### Homepage assets
 

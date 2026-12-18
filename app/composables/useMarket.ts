@@ -1,7 +1,7 @@
 import { inject, provide, type InjectionKey } from 'vue'
 import { cartLines, updateCart } from '#shared/catalog.mjs'
 import { readCartSnapshot, writeCartSnapshot, applyOrderToCart } from '#shared/cart-storage.mjs'
-import { fixedFaisalabadZone } from '#shared/faisalabad-delivery.mjs'
+import { groupDeliveryZones } from '#shared/delivery-zones.mjs'
 
 export type Product = { id: number; name: string; category: string; unit: string; description: string; price_minor: number; image_url: string | null; available: boolean }
 export type DeliveryAddress = { recipient: string; phone: string; address_line: string; zone_id: number }
@@ -140,13 +140,13 @@ function marketState() {
   const checkoutEnabled = ref(false)
   const passwordResetEnabled = ref(false)
   const storeAccepting = ref(false)
-  const deliveryZones = shallowRef<DeliveryZone[]>([])
-  const fixedZone = computed<DeliveryZone | undefined>(() => fixedFaisalabadZone(deliveryZones.value))
-  const acceptingOrders = computed(() => storeAccepting.value && Boolean(fixedZone.value) && !deliveryError.value)
+  const deliveryCities = shallowRef<ReturnType<typeof groupDeliveryZones>>([])
+  const deliveryZones = computed<DeliveryZone[]>(() => deliveryCities.value.flatMap(city => city.zones))
+  const acceptingOrders = computed(() => storeAccepting.value && deliveryZones.value.length > 0 && !deliveryError.value)
   const deliveryError = ref(false)
   const deliveryLoading = ref(false)
   function applyDelivery(config: CheckoutConfig) {
-    deliveryZones.value = Array.isArray(config.delivery_zones) ? config.delivery_zones : []
+    deliveryCities.value = groupDeliveryZones(config.delivery_zones)
     storeAccepting.value = config.accepting_orders === true
   }
   async function refreshDelivery() {
@@ -213,7 +213,7 @@ function marketState() {
   })
   return { data, error, refresh, cartLookupReady, quantities, count, cart, items, missingItems, subtotal, cartReady,
     announcement, imageAvailable, hideBrokenImage, change, removeItem, syncCart, onOrdered,
-    customer, customerState, checkoutEnabled, passwordResetEnabled, acceptingOrders, fixedZone, deliveryZones, deliveryError, deliveryLoading, refreshDelivery, setCustomer, checkSession, customerRequest }
+    customer, customerState, checkoutEnabled, passwordResetEnabled, acceptingOrders, deliveryCities, deliveryZones, deliveryError, deliveryLoading, refreshDelivery, setCustomer, checkSession, customerRequest }
 }
 
 const marketKey: InjectionKey<ReturnType<typeof marketState>> = Symbol('Market Select')
