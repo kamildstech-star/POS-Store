@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import type { DeliveryAddress } from '~/composables/useMarket'
-const props = defineProps<{ busy: boolean; submitLabel: string; disabled?: boolean }>()
+const props = defineProps<{ busy: boolean; submitLabel: string; disabled?: boolean; newAddress?: boolean }>()
 const emit = defineEmits<{ save: [DeliveryAddress]; edit: [] }>()
 const zoneId = defineModel<number | ''>('zoneId', { default: '' })
 const { customer, deliveryZones, deliveryLoading, deliveryError, refreshDelivery } = useMarket()
 const address = reactive({ recipient: '', phone: '', address_line: '' })
 const zone = computed(() => deliveryZones.value.find(item => item.id === zoneId.value))
 watch(customer, value => {
-  const saved = value?.address
+  const saved = props.newAddress ? null : value?.address
   Object.assign(address, {
     recipient: saved?.recipient ?? value?.name ?? '',
     phone: saved?.phone ?? '',
@@ -34,6 +34,7 @@ function submit() {
       <p v-else-if="zone" class="muted">Delivery {{ orderMoney(zone.fee_minor) }}<template v-if="zone.estimate"> · {{ zone.estimate }}</template></p>
       <p v-else-if="!deliveryZones.length" class="notice">No delivery areas are available right now.</p>
       <p v-else-if="zoneId" class="notice">Your saved area is no longer available. Choose another area.</p>
+      <slot />
       <button class="primary" :disabled="disabled || !zone || deliveryLoading || deliveryError">{{ busy ? 'Please wait…' : submitLabel }}</button>
     </fieldset>
   </form>
