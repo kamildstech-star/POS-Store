@@ -23,7 +23,8 @@ function reviewSavedAddress() {
 }
 function editAddress() {
   quote.value = undefined
-  void nextTick(() => addressSection.value?.querySelector<HTMLElement>('select, button, input')?.focus())
+  if (useSaved.value) pickAddress('new')
+  void nextTick(() => addressSection.value?.querySelector<HTMLSelectElement>('select')?.focus())
 }
 function maskedPhone(phone: string) {
   return '•••• ' + phone.replace(/\D/g, '').slice(-4)
@@ -77,7 +78,8 @@ async function review(address: DeliveryAddress) {
       method: 'POST', body: { delivery_address: address, save_as_default: !useSaved.value && saveAsDefault.value, items: lines },
     })
     if (reviewed.address_mode !== 'order') {
-      throw new Error('This checkout needs the updated Laravel backend before it can review an order address.')
+      message.value = 'This checkout needs the updated Laravel backend before it can review an order address.'
+      return
     }
     syncCart()
     if (customer.value?.id === id && fingerprint === cartFingerprint()) {
