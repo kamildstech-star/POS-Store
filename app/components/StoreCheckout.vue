@@ -101,6 +101,7 @@ async function place() {
   }
   const key = storageKey
   const id = customer.value.id
+  const reviewedDefaultChange = !attempt.value && !useSaved.value && saveAsDefault.value
   let current: Attempt | undefined
   try {
     current = checkoutAttempt(attempt.value, quote.value?.quote_token)
@@ -124,8 +125,21 @@ async function place() {
     placing.value = false
     await router.replace('/my-orders/' + data.order.reference)
   } catch (error) {
-    if (customerStatus(error) === 409) { saveAttempt(key); quote.value = undefined; void refreshDelivery() }
+    if (customer.value?.id !== id) return
     message.value = customerError(error, 'Order placement could not be confirmed. Check or retry the original attempt.')
+    if (customerStatus(error) === 409) {
+      saveAttempt(key)
+      quote.value = undefined
+      saveAsDefault.value = false
+      void refreshDelivery()
+      if (reviewedDefaultChange) {
+        message.value += ' Saving this address as your default has been unchecked. Select it again only if you want to replace your saved address.'
+        try {
+          const session = await customerRequest<{ customer: Customer | null }>('session')
+          if (customer.value?.id === id && session.customer?.id === id) setCustomer(session.customer)
+        } catch { /* Keep the option unchecked if the saved address could not be refreshed. */ }
+      }
+    }
   } finally { placing.value = false; busy.value = false }
 }
 </script>
@@ -133,7 +147,7 @@ async function place() {
   <div class="checkout-panel" :aria-busy="busy">
     <p v-if="message" class="notice" role="alert">{{ message }}</p>
     <p v-if="!ready" class="market-panel" role="status">Checking your checkout…</p>
-    <div v-else-if="attempt" class="market-panel gate-panel">
+    <div v-else-if="attempt && !placing" class="market-panel gate-panel">
       <h2>Check your order</h2><p>There is an unfinished checkout attempt on this browser. Check or retry it without creating another order.</p>
       <button class="primary" type="button" :disabled="busy" @click="place">Check or retry original order</button>
     </div>
