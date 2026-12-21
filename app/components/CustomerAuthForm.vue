@@ -35,7 +35,7 @@ async function submit() {
         <div><p class="eyebrow">CUSTOMER ACCOUNT</p><h1>{{ registration ? 'Create your account' : 'Sign in' }}</h1>
           <p class="muted">{{ registration ? 'A few details and you’re ready to shop.' : 'Welcome back to Market Select.' }}</p></div>
         <p v-if="customerState === 'loading'" role="status">Checking your account…</p>
-        <template v-else-if="customerState === 'disabled'"><p class="notice">Customer accounts aren’t enabled in this preview.</p><NuxtLink class="text-link" to="/">Continue browsing</NuxtLink></template>
+        <template v-else-if="customerState === 'disabled'"><p class="notice">Customer accounts aren’t enabled in this preview.</p><NuxtLink v-if="!registration" class="text-link" to="/forgot-password">Forgot password?</NuxtLink> <NuxtLink class="text-link" to="/">Continue browsing</NuxtLink></template>
         <template v-else-if="customerState === 'unavailable'"><p class="notice" role="alert">The account service is temporarily unavailable.</p><button class="primary" type="button" @click="checkSession">Try again</button></template>
         <template v-else-if="customerState === 'authenticated'"><p>You’re signed in.</p><NuxtLink class="primary" :to="nextPage">Continue</NuxtLink></template>
         <template v-else>

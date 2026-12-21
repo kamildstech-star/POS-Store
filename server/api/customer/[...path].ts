@@ -17,7 +17,7 @@ export default defineEventHandler(async (event) => {
       })
       if (typeof status?.enabled !== 'boolean') throw new Error('Invalid account status')
       const enabled = status.enabled
-      return { enabled, password_reset_enabled: enabled && status.password_reset_enabled === true,
+      return { enabled, password_reset_enabled: status.password_reset_enabled === true,
         accepting_orders: enabled && status.accepting_orders === true,
         delivery_zones: enabled && Array.isArray(status.delivery_zones) ? status.delivery_zones : [] }
     } catch {
