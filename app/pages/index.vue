@@ -69,6 +69,7 @@ function openProduct(product: Product) {
         <div class="hero-art"><div class="hero-product-stage"><img :src="imageRoot + 'faisalabad-essentials.webp'" width="1130" height="640" alt="Rice, ghee, lentils, cold drinks, toiletries and household essentials" fetchpriority="high"></div></div>
       </div>
     </section>
+    <FeaturedProductSlider />
     <section class="shell service-strip" aria-label="Shopping and delivery">
       <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h13v12H2zM15 9h4l3 4v4h-7M6 17v.5a2 2 0 1 0 4 0V17m7 0v.5a2 2 0 1 0 4 0V17"/></svg><p><strong>Check delivery coverage</strong><small>Check the fee before ordering</small></p></div>
       <div><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18m-5 5h2"/></svg><p><strong>Cash on delivery</strong><small>Pay when your order arrives</small></p></div>
