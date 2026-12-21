@@ -7,7 +7,7 @@ export type Product = { id: number; name: string; category: string; unit: string
 export type DeliveryAddress = { recipient: string; phone: string; address_line: string; zone_id: number }
 export type Address = Omit<DeliveryAddress, 'zone_id'> & { zone_id?: number; city: string; area?: string; delivery_estimate?: string | null }
 export type DeliveryZone = { id: number; city: string; area: string; fee_minor: number; estimate: string | null }
-type CheckoutConfig = { enabled: boolean; password_reset_enabled?: boolean; accepting_orders?: boolean; delivery_zones?: DeliveryZone[] }
+type CheckoutConfig = { enabled: boolean; accepting_orders?: boolean; delivery_zones?: DeliveryZone[] }
 export type Customer = { id: number; name: string; email: string; address: Address | null }
 export type OrderLine = { product_id: number; name: string; quantity: number; unit_price_minor: number; line_total_minor: number }
 export type Bill = { lines: OrderLine[]; subtotal_minor: number; delivery_fee_minor: number; total_minor: number; address: Address }
@@ -138,7 +138,6 @@ function marketState() {
   const customer = shallowRef<Customer | null>(null)
   const customerState = ref<CustomerState>('loading')
   const checkoutEnabled = ref(false)
-  const passwordResetEnabled = ref(false)
   const storeAccepting = ref(false)
   const deliveryCities = shallowRef<ReturnType<typeof groupDeliveryZones>>([])
   const deliveryZones = computed<DeliveryZone[]>(() => deliveryCities.value.flatMap(city => city.zones))
@@ -171,7 +170,6 @@ function marketState() {
       if (revision !== identityRevision) return
       checkoutEnabled.value = config.enabled
       applyDelivery(config)
-      passwordResetEnabled.value = config.enabled && config.password_reset_enabled === true
       if (!config.enabled) {
         customer.value = null
         customerState.value = 'disabled'
@@ -184,7 +182,6 @@ function marketState() {
       if (revision !== identityRevision) return
       customer.value = null
       checkoutEnabled.value = false
-      passwordResetEnabled.value = false
       storeAccepting.value = false
       customerState.value = 'unavailable'
     }
@@ -213,7 +210,7 @@ function marketState() {
   })
   return { data, error, refresh, cartLookupReady, quantities, count, cart, items, missingItems, subtotal, cartReady,
     announcement, imageAvailable, hideBrokenImage, change, removeItem, syncCart, onOrdered,
-    customer, customerState, checkoutEnabled, passwordResetEnabled, acceptingOrders, deliveryCities, deliveryZones, deliveryError, deliveryLoading, refreshDelivery, setCustomer, checkSession, customerRequest }
+    customer, customerState, checkoutEnabled, acceptingOrders, deliveryCities, deliveryZones, deliveryError, deliveryLoading, refreshDelivery, setCustomer, checkSession, customerRequest }
 }
 
 const marketKey: InjectionKey<ReturnType<typeof marketState>> = Symbol('Market Select')
